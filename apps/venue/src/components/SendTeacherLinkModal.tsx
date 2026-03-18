@@ -13,6 +13,7 @@ import {
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { Link2 } from 'lucide-react';
+import { apiUrl } from '@tripslip/utils';
 
 interface SendTeacherLinkModalProps {
   open: boolean;
@@ -48,7 +49,7 @@ export function SendTeacherLinkModal({
         return;
       }
 
-      const response = await fetch('/api/venue/send-teacher-link', {
+      const response = await fetch(apiUrl('/api/venue/send-teacher-link'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

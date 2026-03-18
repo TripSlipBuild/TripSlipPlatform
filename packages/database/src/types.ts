@@ -721,6 +721,7 @@ export type Database = {
           published: boolean
           recommended_age_max: number | null
           recommended_age_min: number | null
+          shared_link_token: string | null
           special_requirements: string | null
           subjects: string[] | null
           title: string
@@ -743,6 +744,7 @@ export type Database = {
           published?: boolean
           recommended_age_max?: number | null
           recommended_age_min?: number | null
+          shared_link_token?: string | null
           special_requirements?: string | null
           subjects?: string[] | null
           title: string
@@ -1651,6 +1653,7 @@ export type Database = {
           status: string
           student_count: number
           teacher_id: string
+          timezone: string
           transportation: Json | null
           trip_date: string
           trip_time: string | null
@@ -1666,6 +1669,7 @@ export type Database = {
           status?: string
           student_count?: number
           teacher_id: string
+          timezone?: string
           transportation?: Json | null
           trip_date: string
           trip_time?: string | null
@@ -1681,6 +1685,7 @@ export type Database = {
           status?: string
           student_count?: number
           teacher_id?: string
+          timezone?: string
           transportation?: Json | null
           trip_date?: string
           trip_time?: string | null

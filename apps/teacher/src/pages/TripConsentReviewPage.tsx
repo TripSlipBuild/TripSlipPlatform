@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router';
-import { buildParentTripUrl } from '@tripslip/utils';
+import { buildParentTripUrl, apiUrl } from '@tripslip/utils';
 
 interface TripInfo {
   id: string;
@@ -76,7 +76,11 @@ export default function TripConsentReviewPage() {
   const [teacherName, setTeacherName] = useState('');
   const [teacherSchool, setTeacherSchool] = useState('');
   const [teacherClass, setTeacherClass] = useState('');
+  const [teacherDistrict, setTeacherDistrict] = useState('');
+  const [teacherStudentCount, setTeacherStudentCount] = useState('');
   const [teacherInfoSaved, setTeacherInfoSaved] = useState(false);
+  const [isSharedLink, setIsSharedLink] = useState(false);
+  const [tripDate, setTripDate] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const manifestGateRef = useRef<HTMLDivElement>(null);
 
@@ -97,14 +101,16 @@ export default function TripConsentReviewPage() {
         if (info.name) setTeacherName(info.name);
         if (info.school) setTeacherSchool(info.school);
         if (info.className) setTeacherClass(info.className);
+        if (info.district) setTeacherDistrict(info.district);
+        if (info.studentCount) setTeacherStudentCount(info.studentCount);
         if (info.name && info.school) setTeacherInfoSaved(true);
       }
     } catch { /* ignore */ }
   };
 
-  const saveTeacherInfo = (name: string, school: string, className: string) => {
+  const saveTeacherInfo = (name: string, school: string, className: string, district?: string, studentCount?: string) => {
     try {
-      localStorage.setItem('tripslip_teacher_info', JSON.stringify({ name, school, className }));
+      localStorage.setItem('tripslip_teacher_info', JSON.stringify({ name, school, className, district, studentCount }));
       setTeacherInfoSaved(true);
     } catch { /* ignore */ }
   };
@@ -131,7 +137,7 @@ export default function TripConsentReviewPage() {
 
   const loadTrip = async () => {
     try {
-      const resp = await fetch('/api/trip/lookup', {
+      const resp = await fetch(apiUrl('/api/trip/lookup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, role: 'teacher' }),
@@ -147,10 +153,33 @@ export default function TripConsentReviewPage() {
       setTrip(result.trip as TripInfo);
       if (result.forms) setTripForms(result.forms as TripForm[]);
 
+      // Shared experience link - teacher must enter info to get their own trip
+      if (result.is_shared_link) {
+        setIsSharedLink(true);
+        const savedClone = getSavedCloneToken();
+        if (savedClone) {
+          setClonedToken(savedClone);
+          const cloneResp = await fetch(apiUrl('/api/trip/lookup'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: savedClone, role: 'teacher' }),
+          });
+          const cloneResult = await cloneResp.json();
+          if (cloneResp.ok && cloneResult.trip) {
+            setTrip(cloneResult.trip as TripInfo);
+            if (cloneResult.forms) setTripForms(cloneResult.forms as TripForm[]);
+            if (cloneResult.slips) setSlips(cloneResult.slips as PermissionSlip[]);
+          }
+        } else {
+          setShowTeacherForm(true);
+        }
+        return;
+      }
+
       const savedClone = getSavedCloneToken();
       if (savedClone) {
         setClonedToken(savedClone);
-        const cloneResp = await fetch('/api/trip/lookup', {
+        const cloneResp = await fetch(apiUrl('/api/trip/lookup'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: savedClone, role: 'teacher' }),
@@ -171,10 +200,14 @@ export default function TripConsentReviewPage() {
 
   const handleGenerateParentLink = async () => {
     if (!token) return;
+    if (isSharedLink && !tripDate) {
+      alert('Please select a trip date');
+      return;
+    }
     setGeneratingLink(true);
     try {
       const sessionId = getTeacherSessionId();
-      const resp = await fetch('/api/trip/clone', {
+      const resp = await fetch(apiUrl('/api/trip/clone'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -183,15 +216,31 @@ export default function TripConsentReviewPage() {
           teacher_name: teacherName.trim(),
           teacher_school: teacherSchool.trim(),
           teacher_class: teacherClass.trim(),
+          teacher_district: teacherDistrict.trim(),
+          student_count: parseInt(teacherStudentCount) || 30,
+          ...(isSharedLink && tripDate ? { trip_date: tripDate } : {}),
         }),
       });
       const result = await resp.json();
       if (resp.ok && result.clone_token) {
         setClonedToken(result.clone_token);
         saveCloneToken(token, result.clone_token);
+        saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim(), teacherDistrict.trim(), teacherStudentCount);
         if (!result.already_existed) {
           setSlips([]);
         }
+        // Reload with the new clone token to get proper trip data
+        const cloneResp = await fetch(apiUrl('/api/trip/lookup'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: result.clone_token, role: 'teacher' }),
+        });
+        const cloneResult = await cloneResp.json();
+        if (cloneResp.ok && cloneResult.trip) {
+          setTrip(cloneResult.trip as TripInfo);
+          if (cloneResult.forms) setTripForms(cloneResult.forms as TripForm[]);
+        }
+        setShowTeacherForm(false);
       } else {
         alert(result.error || 'Failed to generate parent link. Please try again.');
       }
@@ -206,7 +255,7 @@ export default function TripConsentReviewPage() {
     if (!newFormTitle.trim() || !trip) return;
     setSaving(true);
     try {
-      const resp = await fetch('/api/trip/add-form', {
+      const resp = await fetch(apiUrl('/api/trip/add-form'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -239,7 +288,7 @@ export default function TripConsentReviewPage() {
       formData.append('token', clonedToken || token || '');
       formData.append('title', (uploadTitle.trim() || uploadFile.name));
 
-      const resp = await fetch('/api/trip/upload-form', {
+      const resp = await fetch(apiUrl('/api/trip/upload-form'), {
         method: 'POST',
         body: formData,
       });
@@ -261,7 +310,7 @@ export default function TripConsentReviewPage() {
 
   const handleRemoveTeacherForm = async (formId: string) => {
     try {
-      const resp = await fetch('/api/trip/remove-form', {
+      const resp = await fetch(apiUrl('/api/trip/remove-form'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: clonedToken || token, form_id: formId }),
@@ -360,9 +409,12 @@ export default function TripConsentReviewPage() {
 
           {trip && (
             <div className="bg-[#F5C518]/10 border-2 border-[#0A0A0A] rounded-xl shadow-[4px_4px_0px_#0A0A0A] p-5 mb-6">
-              <p className="text-sm font-medium text-gray-500">Trip</p>
+              <p className="text-sm font-medium text-gray-500">{isSharedLink ? 'Experience' : 'Trip'}</p>
               <p className="text-lg font-bold text-[#0A0A0A]">{trip.experience?.title}</p>
-              <p className="text-sm text-gray-600 mt-1">{trip.experience?.venue?.name} &middot; {formatDate(trip.trip_date)}</p>
+              <p className="text-sm text-gray-600 mt-1">
+                {trip.experience?.venue?.name}
+                {trip.trip_date ? ` · ${formatDate(trip.trip_date)}` : ''}
+              </p>
             </div>
           )}
 
@@ -389,6 +441,16 @@ export default function TripConsentReviewPage() {
                 />
               </div>
               <div>
+                <label className="block text-sm font-bold text-[#0A0A0A] mb-1">District</label>
+                <input
+                  type="text"
+                  value={teacherDistrict}
+                  onChange={(e) => setTeacherDistrict(e.target.value)}
+                  placeholder="e.g. Detroit Public Schools"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
+                />
+              </div>
+              <div>
                 <label className="block text-sm font-bold text-[#0A0A0A] mb-1">Class / Grade</label>
                 <input
                   type="text"
@@ -398,6 +460,30 @@ export default function TripConsentReviewPage() {
                   className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
                 />
               </div>
+              <div>
+                <label className="block text-sm font-bold text-[#0A0A0A] mb-1">Number of Students <span className="text-red-500">*</span></label>
+                <input
+                  type="number"
+                  value={teacherStudentCount}
+                  onChange={(e) => setTeacherStudentCount(e.target.value)}
+                  placeholder="e.g. 25"
+                  min={1}
+                  max={200}
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
+                />
+              </div>
+
+              {isSharedLink && (
+                <div>
+                  <label className="block text-sm font-bold text-[#0A0A0A] mb-1">Trip Date <span className="text-red-500">*</span></label>
+                  <input
+                    type="date"
+                    value={tripDate}
+                    onChange={(e) => setTripDate(e.target.value)}
+                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
+                  />
+                </div>
+              )}
 
               <button
                 onClick={() => {
@@ -405,14 +491,27 @@ export default function TripConsentReviewPage() {
                     alert('Please enter your name and school.');
                     return;
                   }
-                  saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim());
+                  if (!teacherStudentCount || parseInt(teacherStudentCount) < 1) {
+                    alert('Please enter the number of students.');
+                    return;
+                  }
+                  if (isSharedLink) {
+                    if (!tripDate) {
+                      alert('Please select a trip date.');
+                      return;
+                    }
+                    handleGenerateParentLink();
+                  } else {
+                    saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim(), teacherDistrict.trim(), teacherStudentCount);
+                  }
                 }}
-                className="w-full px-4 py-4 text-sm font-bold text-black bg-[#F5C518] border-2 border-black rounded-lg shadow-[4px_4px_0px_#0A0A0A] hover:shadow-[2px_2px_0px_#0A0A0A] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center justify-center gap-2"
+                disabled={generatingLink}
+                className="w-full px-4 py-4 text-sm font-bold text-black bg-[#F5C518] border-2 border-black rounded-lg shadow-[4px_4px_0px_#0A0A0A] hover:shadow-[2px_2px_0px_#0A0A0A] hover:translate-x-[2px] hover:translate-y-[2px] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
               >
                 <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
-                Continue to Trip Review
+                {generatingLink ? 'Setting up your trip...' : (isSharedLink ? 'Sign Up & Get My Parent Link' : 'Continue to Trip Review')}
               </button>
             </div>
           </div>
@@ -456,7 +555,7 @@ export default function TripConsentReviewPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Date</p>
-                <p className="text-[#0A0A0A]">{formatDate(trip.trip_date)}</p>
+                <p className="text-[#0A0A0A]">{trip.trip_date ? formatDate(trip.trip_date) : 'TBD'}</p>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Status</p>

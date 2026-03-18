@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase';
 import { useVenue } from '../contexts/AuthContext';
 import { toast } from 'sonner';
 import { ArrowLeft, Save, Upload, FileText, Trash2 } from 'lucide-react';
+import { apiUrl } from '@tripslip/utils';
 
 interface ExperienceFormData {
   title: string;
@@ -128,7 +129,7 @@ export default function ExperienceEditorPage() {
       // Load required forms
       try {
         const { data: session } = await supabase.auth.getSession();
-        const formResp = await fetch('/api/venue/get-experience-forms', {
+        const formResp = await fetch(apiUrl('/api/venue/get-experience-forms'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -180,7 +181,7 @@ export default function ExperienceEditorPage() {
       fd.append('form_name', formUploadName.trim() || file.name);
       fd.append('category', formUploadCategory);
 
-      const resp = await fetch('/api/venue/upload-experience-form', {
+      const resp = await fetch(apiUrl('/api/venue/upload-experience-form'), {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${session.session?.access_token}` },
         body: fd,
@@ -205,7 +206,7 @@ export default function ExperienceEditorPage() {
     if (!id) return;
     try {
       const { data: session } = await supabase.auth.getSession();
-      const resp = await fetch('/api/venue/delete-experience-form', {
+      const resp = await fetch(apiUrl('/api/venue/delete-experience-form'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -4,6 +4,7 @@ import { LanguageSelector } from '../components/LanguageSelector';
 import { TripDetails } from '../components/permission-slip/TripDetails';
 import { SignatureCapture } from '../components/permission-slip/SignatureCapture';
 import { useTranslation } from 'react-i18next';
+import { apiUrl } from '@tripslip/utils';
 
 interface TripInfo {
   id: string;
@@ -133,7 +134,7 @@ export function TripLookupPage() {
 
   const loadTrip = async () => {
     try {
-      const resp = await fetch('/api/trip/lookup', {
+      const resp = await fetch(apiUrl('/api/trip/lookup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token }),
@@ -275,7 +276,7 @@ export function TripLookupPage() {
         formAgreements,
       };
 
-      const resp = await fetch('/api/trip/submit-consent', {
+      const resp = await fetch(apiUrl('/api/trip/submit-consent'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

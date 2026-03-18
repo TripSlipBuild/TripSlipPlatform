@@ -237,7 +237,7 @@ export const TripApprovalWorkflow: React.FC<TripApprovalWorkflowProps> = ({ scho
                 </div>
                 <div>
                   <p className="text-gray-500">Trip Date</p>
-                  <p className="font-semibold">{new Date(trip.trip_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                  <p className="font-semibold">{new Date(trip.trip_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</p>
                 </div>
                 <div>
                   <p className="text-gray-500">Students</p>

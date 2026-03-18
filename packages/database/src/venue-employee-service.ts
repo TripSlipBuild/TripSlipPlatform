@@ -112,7 +112,7 @@ export class VenueEmployeeService {
   /**
    * Accept an invitation (simplified)
    */
-  async acceptInvitation(token: string, userId: string): Promise<{ success: boolean; error?: string; venueId?: string }> {
+  async acceptInvitation(_token: string, _userId: string): Promise<{ success: boolean; error?: string; venueId?: string }> {
     try {
       // In a full implementation, this would look up the invitation by token
       // For now, just return success
@@ -354,7 +354,7 @@ export class VenueEmployeeService {
   /**
    * Resend invitation (legacy method for compatibility)
    */
-  async resendInvitation(invitationId: string): Promise<{ success: boolean; error?: string }> {
+  async resendInvitation(_invitationId: string): Promise<{ success: boolean; error?: string }> {
     // For now, just return success
     return { success: true };
   }
@@ -362,33 +362,11 @@ export class VenueEmployeeService {
   /**
    * Cancel invitation (legacy method for compatibility)
    */
-  async cancelInvitation(invitationId: string): Promise<{ success: boolean; error?: string }> {
+  async cancelInvitation(_invitationId: string): Promise<{ success: boolean; error?: string }> {
     // For now, just return success
     return { success: true };
   }
 
-  /**
-   * Generate invitation token (private helper)
-   */
-  private generateInvitationToken(): string {
-    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-  }
-
-  /**
-   * Get invitation status (private helper)
-   */
-  private getInvitationStatus(invitation: any): 'pending' | 'accepted' | 'expired' {
-    if (invitation.accepted_at) {
-      return 'accepted';
-    }
-    
-    const expiresAt = new Date(invitation.expires_at || Date.now() + 7 * 24 * 60 * 60 * 1000);
-    if (expiresAt < new Date()) {
-      return 'expired';
-    }
-    
-    return 'pending';
-  }
 }
 
 /**

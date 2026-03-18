@@ -282,7 +282,7 @@ export default function DashboardPage() {
                           <div className="flex items-center gap-3 mt-2">
                             <p className="text-xs text-gray-400 flex items-center gap-1">
                               <Calendar className="h-3 w-3" />
-                              {new Date(trip.trip_date).toLocaleDateString('en-US', {
+                              {new Date(trip.trip_date + 'T00:00:00').toLocaleDateString('en-US', {
                                 weekday: 'short',
                                 month: 'short',
                                 day: 'numeric',

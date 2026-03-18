@@ -132,7 +132,7 @@ export function PermissionSlipSuccessPage() {
 
   const tripTitle = slip?.trips?.experience?.title || slip?.trips?.experiences?.title || 'the field trip';
   const tripDate = slip?.trips?.trip_date
-    ? new Date(slip.trips.trip_date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+    ? new Date(slip.trips.trip_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
     : '';
 
   return (

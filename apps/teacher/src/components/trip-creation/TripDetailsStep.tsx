@@ -6,7 +6,16 @@ import { Input } from '@tripslip/ui/components/input';
 import { Label } from '@tripslip/ui/components/label';
 import { Textarea } from '@tripslip/ui/components/textarea';
 import { toast } from 'sonner';
-import { MapPin, Phone, Mail, Globe, FileText, Calendar, Clock, AlertCircle, Bus, DollarSign, Gift, School, Building2 } from 'lucide-react';
+import { MapPin, Phone, Mail, Globe, FileText, Calendar, Clock, AlertCircle, Bus, DollarSign, Gift, School, Building2, Globe2 } from 'lucide-react';
+
+const US_TIMEZONES = [
+  { value: 'America/New_York', label: 'Eastern Time (ET)' },
+  { value: 'America/Chicago', label: 'Central Time (CT)' },
+  { value: 'America/Denver', label: 'Mountain Time (MT)' },
+  { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
+  { value: 'America/Anchorage', label: 'Alaska Time (AKT)' },
+  { value: 'Pacific/Honolulu', label: 'Hawaii Time (HT)' },
+] as const;
 
 const TRANSPORTATION_TYPES = [
   { value: 'district_bus', label: 'District Bus' },
@@ -43,6 +52,7 @@ export function TripDetailsStep() {
     name: tripDetails?.name || '',
     date: tripDetails?.date || '',
     time: tripDetails?.time || '',
+    timezone: tripDetails?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
     description: tripDetails?.description || '',
     specialRequirements: tripDetails?.specialRequirements || '',
   });
@@ -380,6 +390,30 @@ export function TripDetailsStep() {
         )}
       </div>
       
+      {/* Timezone */}
+      <div className="space-y-2">
+        <Label htmlFor="timezone" className="text-[#0A0A0A] font-semibold">
+          Timezone
+        </Label>
+        <div className="relative">
+          <Globe2 className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 pointer-events-none" />
+          <select
+            id="timezone"
+            value={formData.timezone}
+            onChange={(e) => handleChange('timezone', e.target.value)}
+            className="w-full h-10 pl-10 pr-3 border-2 border-[#0A0A0A] rounded-md bg-white text-sm focus:border-[#F5C518] focus:outline-none"
+            aria-label="Trip timezone"
+          >
+            {US_TIMEZONES.map((tz) => (
+              <option key={tz.value} value={tz.value}>{tz.label}</option>
+            ))}
+          </select>
+        </div>
+        <p className="text-sm text-gray-600">
+          All trip times will be displayed in this timezone
+        </p>
+      </div>
+
       {/* Description */}
       <div className="space-y-2">
         <Label htmlFor="description" className="text-[#0A0A0A] font-semibold">

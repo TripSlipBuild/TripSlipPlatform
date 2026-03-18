@@ -218,8 +218,8 @@ export default function CommunicationModal({
               parentName: `${parent.first_name} ${parent.last_name}`,
               studentName: `${recipient.student.first_name} ${recipient.student.last_name}`,
               tripTitle: trip?.experience?.title || tripTitle,
-              tripDate: trip?.experience?.event_date 
-                ? new Date(trip.experience.event_date).toLocaleDateString('en-US', {
+              tripDate: trip?.experience?.event_date
+                ? new Date(trip.experience.event_date + 'T00:00:00').toLocaleDateString('en-US', {
                     weekday: 'long',
                     year: 'numeric',
                     month: 'long',

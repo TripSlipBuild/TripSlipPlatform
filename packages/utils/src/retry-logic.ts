@@ -198,7 +198,7 @@ export const API_RETRY_OPTIONS: RetryOptions = {
   maxDelayMs: 10000,
   backoffMultiplier: 2,
   jitterMs: 200,
-  shouldRetry: (error: Error, attempt: number) => {
+  shouldRetry: (error: Error, _attempt: number) => {
     // Check HTTP status codes if available
     const httpError = error as any;
     if (httpError.status) {

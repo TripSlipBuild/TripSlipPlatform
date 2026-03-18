@@ -109,7 +109,7 @@ export function ReviewAndSubmitStep() {
   const formatCurrency = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return new Date(dateString + 'T00:00:00').toLocaleDateString('en-US', {
       weekday: 'long',
       month: 'long',
       day: 'numeric',
@@ -160,6 +160,7 @@ export function ReviewAndSubmitStep() {
           experience_id: selectedExperience.id,
           trip_date: tripDetails.date,
           trip_time: tripDetails.time || null,
+          timezone: tripDetails.timezone || 'America/New_York',
           student_count: selectedStudents.length,
           status: 'pending',
           direct_link_token: crypto.randomUUID(),

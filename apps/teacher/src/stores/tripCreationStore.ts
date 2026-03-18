@@ -50,6 +50,7 @@ export interface TripDetails {
   name: string;
   date: string;
   time: string;
+  timezone: string;
   description: string;
   specialRequirements?: string;
   transportation?: TransportationDetails;
@@ -152,6 +153,7 @@ export const useTripCreationStore = create<TripCreationState>((set, get) => ({
       name: `${venue.name} - ${experience.title}`,
       date: '',
       time: '',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
       description: experience.description || '',
       specialRequirements: '',
     },

@@ -67,7 +67,7 @@ export function SendLinksModal({ students, onClose, onSuccess }: SendLinksModalP
 
       const options = (tripsData || []).map((t: any) => ({
         id: t.id,
-        label: `${t.experience?.title || 'Untitled Trip'} — ${new Date(t.trip_date).toLocaleDateString()}`,
+        label: `${t.experience?.title || 'Untitled Trip'} — ${new Date(t.trip_date + 'T00:00:00').toLocaleDateString()}`,
         trip_date: t.trip_date,
         direct_link_token: t.direct_link_token || '',
       }));

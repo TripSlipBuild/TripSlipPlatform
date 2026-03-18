@@ -154,7 +154,7 @@ export const SchoolTripList: React.FC<SchoolTripListProps> = ({ schoolId }) => {
                     <span>
                       Date:{' '}
                       <span className="font-medium">
-                        {new Date(trip.trip_date).toLocaleDateString()}
+                        {new Date(trip.trip_date + 'T00:00:00').toLocaleDateString()}
                       </span>
                     </span>
                     <span className="font-mono">

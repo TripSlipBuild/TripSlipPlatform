@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@tripslip/ui';
 import { createRBACAuthService, VenueSelector } from '@tripslip/auth';
 import { supabase } from '../lib/supabase';
+import { apiUrl } from '@tripslip/utils';
 
 const authService = createRBACAuthService(supabase);
 
@@ -61,7 +62,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const orgRes = await fetch('/api/signup/find-or-create-venue', {
+      const orgRes = await fetch(apiUrl('/api/signup/find-or-create-venue'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -86,7 +87,7 @@ export default function SignupPage() {
         },
       });
 
-      const linkRes = await fetch('/api/signup/link-venue-user', {
+      const linkRes = await fetch(apiUrl('/api/signup/link-venue-user'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -95,12 +95,7 @@ export function usePermissionSlipToken() {
         throw new Error('Permission slip not found');
       }
 
-      if (data.status === 'signed' || data.status === 'paid') {
-        setError('This permission slip has already been signed');
-        setErrorType('already_signed');
-        setLoading(false);
-        return;
-      }
+      // Allow re-signing: parents can update their permission slip at any time
 
       setSlip(data as PermissionSlip);
       setLoading(false);
