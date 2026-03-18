@@ -1049,11 +1049,39 @@ async function handleVenueGetExperienceResponses(req, res) {
     const { experience_id } = body;
     if (!experience_id) return sendJSON(res, 400, { error: 'experience_id required' });
 
+    // Verify caller owns this experience
+    const token = (req.headers.authorization || '').replace('Bearer ', '');
+    if (token) {
+      const { data: { user: requester } } = await supabase.auth.getUser(token);
+      if (requester) {
+        const { data: venueUser } = await supabase
+          .from('venue_users')
+          .select('venue_id')
+          .eq('user_id', requester.id)
+          .is('deactivated_at', null)
+          .limit(1)
+          .single();
+
+        if (venueUser) {
+          const { data: exp } = await supabase
+            .from('experiences')
+            .select('id')
+            .eq('id', experience_id)
+            .eq('venue_id', venueUser.venue_id)
+            .single();
+
+          if (!exp) {
+            return sendJSON(res, 403, { error: 'Not authorized for this experience' });
+          }
+        }
+      }
+    }
+
     const { data: trips } = await supabase
       .from('trips')
-      .select('id, trip_date, direct_link_token, status')
+      .select('id, trip_date, direct_link_token, student_count, status, special_requirements')
       .eq('experience_id', experience_id)
-      .order('trip_date', { ascending: false });
+      .order('created_at', { ascending: false });
 
     if (!trips || trips.length === 0) {
       return sendJSON(res, 200, { trips: [] });

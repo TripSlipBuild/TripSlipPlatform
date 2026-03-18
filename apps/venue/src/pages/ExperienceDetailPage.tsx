@@ -70,15 +70,7 @@ export default function ExperienceDetailPage() {
       if (expError) throw expError;
       setExperience(expData);
 
-      const { data: tripsData } = await supabase
-        .from('trips')
-        .select('id, trip_date, direct_link_token, student_count, status, special_requirements')
-        .eq('experience_id', id)
-        .order('created_at', { ascending: false });
-      if (tripsData) {
-        setGeneratedTrips(tripsData.filter((t: any) => t.direct_link_token));
-      }
-
+      // Load trips and responses through proxy (bypasses RLS)
       try {
         setResponsesLoading(true);
         const { data: session } = await supabase.auth.getSession();
@@ -91,7 +83,21 @@ export default function ExperienceDetailPage() {
           body: JSON.stringify({ experience_id: id }),
         });
         const respData = await respResult.json();
-        if (respData.trips) setTripResponses(respData.trips);
+        if (respData.trips) {
+          setTripResponses(respData.trips);
+          setGeneratedTrips(
+            respData.trips
+              .filter((t: any) => t.direct_link_token)
+              .map((t: any) => ({
+                id: t.id,
+                trip_date: t.trip_date,
+                direct_link_token: t.direct_link_token,
+                student_count: t.student_count || 30,
+                status: t.status,
+                special_requirements: t.special_requirements,
+              }))
+          );
+        }
       } catch (e) {
         console.error('Error loading responses:', e);
       } finally {
