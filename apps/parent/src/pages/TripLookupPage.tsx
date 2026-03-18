@@ -77,6 +77,7 @@ export function TripLookupPage() {
   const [agreedForms, setAgreedForms] = useState<Set<string>>(new Set());
   const [formAgreementError, setFormAgreementError] = useState<string | null>(null);
 
+  const [alreadySubmitted, setAlreadySubmitted] = useState<{ slipId: string; magicToken: string; studentName: string } | null>(null);
   const [form, setForm] = useState<FormState>({
     studentFirstName: '',
     studentLastName: '',
@@ -102,9 +103,22 @@ export function TripLookupPage() {
       setLoading(false);
       return;
     }
+    checkExistingSubmission();
     loadTrip();
     loadSavedParentInfo();
   }, [token]);
+
+  const checkExistingSubmission = () => {
+    try {
+      const saved = localStorage.getItem(`tripslip_submitted_${token}`);
+      if (saved) {
+        const data = JSON.parse(saved);
+        if (data.slipId && data.magicToken) {
+          setAlreadySubmitted(data);
+        }
+      }
+    } catch {}
+  };
 
   const loadSavedParentInfo = () => {
     try {
@@ -315,6 +329,12 @@ export function TripLookupPage() {
           studentAddress: form.studentAddress.trim(),
           studentCityStateZip: form.studentCityStateZip.trim(),
         }));
+        // Save submission record so parent sees their slip if they reopen the link
+        localStorage.setItem(`tripslip_submitted_${token}`, JSON.stringify({
+          slipId: slip.id,
+          magicToken,
+          studentName: `${form.studentFirstName.trim()} ${form.studentLastName.trim()}`,
+        }));
       } catch {}
 
       navigate(`/permission-slip/success?slip=${slip.id}&token=${magicToken}`);
@@ -357,6 +377,50 @@ export function TripLookupPage() {
   }
 
   if (!trip) return null;
+
+  if (alreadySubmitted && trip) {
+    return (
+      <div className="min-h-screen bg-[#FAFAFA]">
+        <div className="absolute top-4 right-4 z-10"><LanguageSelector /></div>
+        <div className="max-w-2xl mx-auto px-4 py-8 sm:py-12">
+          <div className="text-center mb-6">
+            <div className="flex items-center justify-center mb-4">
+              <img src="/images/tripslip-logo.png" alt="TripSlip" className="h-14 w-auto object-contain" />
+            </div>
+            <h1 className="text-3xl sm:text-4xl font-display font-bold text-[#0A0A0A] mb-2">
+              Already Submitted!
+            </h1>
+          </div>
+
+          <TripDetails trip={trip} teacherInfo={teacherInfo} />
+
+          <div className="mt-6 bg-green-50 border-2 border-green-300 rounded-xl shadow-[4px_4px_0px_#0A0A0A] p-6 text-center space-y-4">
+            <div className="text-5xl">&#10003;</div>
+            <h2 className="text-xl font-bold text-[#0A0A0A]">
+              Permission slip submitted for {alreadySubmitted.studentName}
+            </h2>
+            <p className="text-gray-600">
+              You've already completed this permission slip. You can view your submission or submit for another child.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <button
+                onClick={() => navigate(`/permission-slip/success?slip=${alreadySubmitted.slipId}&token=${alreadySubmitted.magicToken}`)}
+                className="px-6 py-3 bg-white text-[#0A0A0A] font-bold rounded-lg border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] hover:shadow-[5px_5px_0px_#0A0A0A] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+              >
+                View My Submission
+              </button>
+              <button
+                onClick={() => setAlreadySubmitted(null)}
+                className="px-6 py-3 bg-[#F5C518] text-[#0A0A0A] font-bold rounded-lg border-2 border-[#0A0A0A] shadow-[3px_3px_0px_#0A0A0A] hover:shadow-[5px_5px_0px_#0A0A0A] hover:-translate-x-0.5 hover:-translate-y-0.5 transition-all"
+              >
+                Submit for Another Child
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const hasConsentForms = tripForms.length > 0;
 
