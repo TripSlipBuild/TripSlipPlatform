@@ -32,7 +32,7 @@ interface TripBookingListProps {
 
 function TripCapacityCell({ trip }: { trip: VenueTrip }) {
   const { capacityInfo, loading } = useExperienceCapacity({
-    experienceId: trip.experience_id,
+    experienceId: trip.experience.id,
     date: trip.trip_date,
     startTime: trip.trip_time,
     endTime: trip.trip_time, // Simplified - would need end time from booking
