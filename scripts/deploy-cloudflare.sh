@@ -51,10 +51,19 @@ deploy_app() {
   
   cd "$app_path"
   
-  # Build the app
+  # Build the app with production URLs
   echo "Building..."
   VITE_SUPABASE_URL="$SUPABASE_URL" \
   VITE_SUPABASE_ANON_KEY="$SUPABASE_ANON_KEY" \
+  VITE_LANDING_APP_URL="https://tripslip-landing.pages.dev" \
+  VITE_VENUE_APP_URL="https://tripslip-venue.pages.dev" \
+  VITE_SCHOOL_APP_URL="https://tripslip-school.pages.dev" \
+  VITE_TEACHER_APP_URL="https://tripslip-teacher.pages.dev" \
+  VITE_PARENT_APP_URL="https://tripslip-parent.pages.dev" \
+  VITE_VENUE_URL="https://tripslip-venue.pages.dev" \
+  VITE_SCHOOL_URL="https://tripslip-school.pages.dev" \
+  VITE_TEACHER_URL="https://tripslip-teacher.pages.dev" \
+  VITE_PARENT_URL="https://tripslip-parent.pages.dev" \
   npm run build
   
   # Deploy to Cloudflare Pages
