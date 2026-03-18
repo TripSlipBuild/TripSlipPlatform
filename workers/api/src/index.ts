@@ -137,7 +137,7 @@ async function handleTripLookup(body: any, env: Env): Promise<Response> {
     }));
 
     return json({
-      trip: { id: null, trip_date: null, trip_time: null, status: 'pending', is_free: true, student_count: 30, direct_link_token: token, experience: expData },
+      trip: { id: null, trip_date: null, trip_time: null, status: 'confirmed', is_free: true, student_count: 30, direct_link_token: token, experience: expData },
       forms, slips: [], teacher_info: null, is_shared_link: true, experience_id: expData.id,
     });
   }
@@ -217,7 +217,7 @@ async function handleTripClone(body: any, env: Env): Promise<Response> {
   if (source_token.startsWith('exp-')) {
     const { data: expData } = await supabase.from('experiences').select('id').eq('shared_link_token', source_token).single();
     if (!expData) return json({ error: 'Experience not found' }, 404);
-    sourceTrip = { id: null, experience_id: expData.id, teacher_id: null, trip_date: requestedTripDate || new Date().toISOString().split('T')[0], trip_time: '09:00:00', student_count: 30, status: 'pending', is_free: true, funding_model: null, transportation: null, configured_addons: null, special_requirements: null, _is_shared: true };
+    sourceTrip = { id: null, experience_id: expData.id, teacher_id: null, trip_date: requestedTripDate || new Date().toISOString().split('T')[0], trip_time: '09:00:00', student_count: 30, status: 'confirmed', is_free: true, funding_model: null, transportation: null, configured_addons: null, special_requirements: null, _is_shared: true };
   } else {
     const { data: tripData, error: srcErr } = await supabase.from('trips').select('id, experience_id, teacher_id, trip_date, trip_time, student_count, status, is_free, funding_model, transportation, configured_addons, special_requirements').eq('direct_link_token', source_token).single();
     if (srcErr || !tripData) return json({ error: 'Source trip not found' }, 404);
@@ -587,7 +587,7 @@ async function handleVenueSendTeacherLink(body: any, authToken: string, env: Env
   const directLinkToken = `smc-${crypto.randomUUID().substring(0, 12)}`;
 
   const { data: trip, error: tripErr } = await supabase.from('trips').insert({
-    experience_id, teacher_id: teacher?.id || null, trip_date, trip_time: '09:00:00', student_count: student_count || 30, status: 'pending', is_free: true, direct_link_token: directLinkToken,
+    experience_id, teacher_id: teacher?.id || null, trip_date, trip_time: '09:00:00', student_count: student_count || 30, status: 'confirmed', is_free: true, direct_link_token: directLinkToken,
   }).select('id').single();
 
   if (tripErr) return json({ error: 'Failed to create trip' }, 500);
