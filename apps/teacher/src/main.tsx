@@ -20,7 +20,7 @@ if (import.meta.env.VITE_SENTRY_DSN) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <BrowserRouter basename="/teacher">
+    <BrowserRouter>
       <App />
     </BrowserRouter>
   </React.StrictMode>

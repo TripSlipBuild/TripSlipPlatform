@@ -1,4 +1,5 @@
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent } from '@tripslip/ui'
+import { getAppUrl } from '../utils/appUrls'
 
 const plans = [
   {
@@ -67,9 +68,9 @@ const plans = [
 export default function PricingTable() {
   const getAppLink = (planName: string) => {
     switch (planName) {
-      case 'Teacher': return '/teacher/signup';
-      case 'School': return '/school/signup';
-      case 'Venue': return '/venue/signup';
+      case 'Teacher': return getAppUrl('teacher') + '/signup';
+      case 'School': return getAppUrl('school') + '/signup';
+      case 'Venue': return getAppUrl('venue') + '/signup';
       default: return '/apps';
     }
   };
