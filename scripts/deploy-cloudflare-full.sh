@@ -49,11 +49,33 @@ echo "$SUPABASE_SERVICE_KEY" | wrangler secret put SUPABASE_SERVICE_ROLE_KEY 2>/
 wrangler deploy
 cd ../..
 
-# Get the worker URL
-WORKER_URL=$(wrangler deployments list --json 2>/dev/null | grep -o 'https://tripslip-api\.[^"]*' | head -1 || echo "")
-if [ -z "$WORKER_URL" ]; then
-  # Construct from account subdomain
-  WORKER_URL="https://tripslip-api.$(wrangler whoami 2>/dev/null | grep -o '[a-zA-Z0-9-]*\.workers\.dev' | head -1 || echo 'YOUR_SUBDOMAIN.workers.dev')"
+# Get the worker URL - try multiple methods
+WORKER_URL=""
+
+# Method 1: Parse from wrangler deployments
+WORKER_URL=$(wrangler deployments list --json 2>/dev/null | grep -o 'https://tripslip-api[^"]*\.workers\.dev' | head -1 || echo "")
+
+# Method 2: Use wrangler whoami to get the subdomain
+if [ -z "$WORKER_URL" ] || [ "$WORKER_URL" = "https://tripslip-api." ]; then
+  SUBDOMAIN=$(wrangler whoami 2>&1 | grep -o '[a-zA-Z0-9_-]*\.workers\.dev' | head -1 || echo "")
+  if [ -n "$SUBDOMAIN" ]; then
+    WORKER_URL="https://tripslip-api.${SUBDOMAIN}"
+  fi
+fi
+
+# Method 3: Try to get the routes from wrangler
+if [ -z "$WORKER_URL" ] || [ "$WORKER_URL" = "https://tripslip-api." ]; then
+  WORKER_URL=$(cd workers/api && wrangler deploy --dry-run 2>&1 | grep -o 'https://tripslip-api[^"]*\.workers\.dev' | head -1 || echo "")
+  cd ../.. 2>/dev/null
+fi
+
+# Method 4: Prompt user if all else fails
+if [ -z "$WORKER_URL" ] || [ "$WORKER_URL" = "https://tripslip-api." ]; then
+  echo ""
+  echo "Could not auto-detect Worker URL."
+  echo "Check your Cloudflare dashboard → Workers & Pages → tripslip-api for the URL."
+  echo "It should look like: https://tripslip-api.<something>.workers.dev"
+  read -p "Enter your Worker URL: " WORKER_URL
 fi
 
 echo ""
