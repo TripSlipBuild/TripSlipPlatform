@@ -49,7 +49,10 @@ echo "$SUPABASE_SERVICE_KEY" | wrangler secret put SUPABASE_SERVICE_ROLE_KEY 2>/
 wrangler deploy
 cd ../..
 
-# Get the worker URL - try multiple methods
+# Get the worker URL - use env var if already set, otherwise try multiple methods
+if [ -n "$WORKER_URL" ]; then
+  echo "Using WORKER_URL from environment: $WORKER_URL"
+else
 WORKER_URL=""
 
 # Method 1: Parse from wrangler deployments
@@ -76,6 +79,7 @@ if [ -z "$WORKER_URL" ] || [ "$WORKER_URL" = "https://tripslip-api." ]; then
   echo "Check your Cloudflare dashboard → Workers & Pages → tripslip-api for the URL."
   echo "It should look like: https://tripslip-api.<something>.workers.dev"
   read -p "Enter your Worker URL: " WORKER_URL
+fi
 fi
 
 echo ""
