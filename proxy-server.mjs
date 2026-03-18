@@ -1324,11 +1324,12 @@ async function handleTripLookup(req, res) {
         const sr = typeof tripData.special_requirements === 'string'
           ? JSON.parse(tripData.special_requirements)
           : tripData.special_requirements;
-        if (sr.teacher_name || sr.teacher_school || sr.teacher_class) {
+        if (sr.teacher_name || sr.teacher_school || sr.teacher_class || sr.teacher_district) {
           teacherInfo = {
             teacher_name: sr.teacher_name || null,
             teacher_school: sr.teacher_school || null,
             teacher_class: sr.teacher_class || null,
+            teacher_district: sr.teacher_district || null,
           };
         }
       } catch { /* not JSON, ignore */ }
@@ -1581,7 +1582,7 @@ async function handleTripClone(req, res) {
   const supabase = getSupabase();
   try {
     const body = await parseBody(req);
-    const { source_token, teacher_session_id: rawSessionId, teacher_name, teacher_school, teacher_class, trip_date: requestedTripDate } = body;
+    const { source_token, teacher_session_id: rawSessionId, teacher_name, teacher_school, teacher_class, teacher_district, student_count: requestedStudentCount, trip_date: requestedTripDate } = body;
     if (!source_token) return sendJSON(res, 400, { error: 'source_token is required' });
     if (!rawSessionId) return sendJSON(res, 400, { error: 'teacher_session_id is required' });
     const teacher_session_id = String(rawSessionId).replace(/[^a-zA-Z0-9\-]/g, '').substring(0, 36);
@@ -1663,6 +1664,7 @@ async function handleTripClone(req, res) {
     if (teacher_name) teacherInfo.teacher_name = String(teacher_name).substring(0, 200);
     if (teacher_school) teacherInfo.teacher_school = String(teacher_school).substring(0, 200);
     if (teacher_class) teacherInfo.teacher_class = String(teacher_class).substring(0, 200);
+    if (teacher_district) teacherInfo.teacher_district = String(teacher_district).substring(0, 200);
 
     const specialReqs = sourceTrip.special_requirements
       ? (typeof sourceTrip.special_requirements === 'string' ? sourceTrip.special_requirements : JSON.stringify(sourceTrip.special_requirements))
@@ -1680,7 +1682,7 @@ async function handleTripClone(req, res) {
         teacher_id: sourceTrip.teacher_id,
         trip_date: sourceTrip.trip_date,
         trip_time: sourceTrip.trip_time,
-        student_count: sourceTrip.student_count,
+        student_count: requestedStudentCount || sourceTrip.student_count,
         status: sourceTrip.status,
         is_free: sourceTrip.is_free,
         funding_model: sourceTrip.funding_model,

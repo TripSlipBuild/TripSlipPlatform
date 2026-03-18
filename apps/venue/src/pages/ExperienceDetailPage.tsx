@@ -352,6 +352,7 @@ export default function ExperienceDetailPage() {
                           if (sr?.teacher_name) {
                             teacherLabel = sr.teacher_name;
                             if (sr.teacher_school) teacherLabel += ` — ${sr.teacher_school}`;
+                            if (sr.teacher_district) teacherLabel += `, ${sr.teacher_district}`;
                             if (sr.teacher_class) teacherLabel += ` (${sr.teacher_class})`;
                           }
                         } catch { /* ignore */ }

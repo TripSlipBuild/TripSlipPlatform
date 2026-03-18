@@ -76,6 +76,8 @@ export default function TripConsentReviewPage() {
   const [teacherName, setTeacherName] = useState('');
   const [teacherSchool, setTeacherSchool] = useState('');
   const [teacherClass, setTeacherClass] = useState('');
+  const [teacherDistrict, setTeacherDistrict] = useState('');
+  const [teacherStudentCount, setTeacherStudentCount] = useState('');
   const [teacherInfoSaved, setTeacherInfoSaved] = useState(false);
   const [isSharedLink, setIsSharedLink] = useState(false);
   const [tripDate, setTripDate] = useState('');
@@ -99,14 +101,16 @@ export default function TripConsentReviewPage() {
         if (info.name) setTeacherName(info.name);
         if (info.school) setTeacherSchool(info.school);
         if (info.className) setTeacherClass(info.className);
+        if (info.district) setTeacherDistrict(info.district);
+        if (info.studentCount) setTeacherStudentCount(info.studentCount);
         if (info.name && info.school) setTeacherInfoSaved(true);
       }
     } catch { /* ignore */ }
   };
 
-  const saveTeacherInfo = (name: string, school: string, className: string) => {
+  const saveTeacherInfo = (name: string, school: string, className: string, district?: string, studentCount?: string) => {
     try {
-      localStorage.setItem('tripslip_teacher_info', JSON.stringify({ name, school, className }));
+      localStorage.setItem('tripslip_teacher_info', JSON.stringify({ name, school, className, district, studentCount }));
       setTeacherInfoSaved(true);
     } catch { /* ignore */ }
   };
@@ -212,6 +216,8 @@ export default function TripConsentReviewPage() {
           teacher_name: teacherName.trim(),
           teacher_school: teacherSchool.trim(),
           teacher_class: teacherClass.trim(),
+          teacher_district: teacherDistrict.trim(),
+          student_count: parseInt(teacherStudentCount) || 30,
           ...(isSharedLink && tripDate ? { trip_date: tripDate } : {}),
         }),
       });
@@ -219,7 +225,7 @@ export default function TripConsentReviewPage() {
       if (resp.ok && result.clone_token) {
         setClonedToken(result.clone_token);
         saveCloneToken(token, result.clone_token);
-        saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim());
+        saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim(), teacherDistrict.trim(), teacherStudentCount);
         if (!result.already_existed) {
           setSlips([]);
         }
@@ -435,12 +441,34 @@ export default function TripConsentReviewPage() {
                 />
               </div>
               <div>
+                <label className="block text-sm font-bold text-[#0A0A0A] mb-1">District</label>
+                <input
+                  type="text"
+                  value={teacherDistrict}
+                  onChange={(e) => setTeacherDistrict(e.target.value)}
+                  placeholder="e.g. Detroit Public Schools"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
+                />
+              </div>
+              <div>
                 <label className="block text-sm font-bold text-[#0A0A0A] mb-1">Class / Grade</label>
                 <input
                   type="text"
                   value={teacherClass}
                   onChange={(e) => setTeacherClass(e.target.value)}
                   placeholder="e.g. 5th Grade, Period 3, Room 204"
+                  className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-bold text-[#0A0A0A] mb-1">Number of Students <span className="text-red-500">*</span></label>
+                <input
+                  type="number"
+                  value={teacherStudentCount}
+                  onChange={(e) => setTeacherStudentCount(e.target.value)}
+                  placeholder="e.g. 25"
+                  min={1}
+                  max={200}
                   className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:border-[#F5C518] focus:outline-none text-sm"
                 />
               </div>
@@ -463,6 +491,10 @@ export default function TripConsentReviewPage() {
                     alert('Please enter your name and school.');
                     return;
                   }
+                  if (!teacherStudentCount || parseInt(teacherStudentCount) < 1) {
+                    alert('Please enter the number of students.');
+                    return;
+                  }
                   if (isSharedLink) {
                     if (!tripDate) {
                       alert('Please select a trip date.');
@@ -470,7 +502,7 @@ export default function TripConsentReviewPage() {
                     }
                     handleGenerateParentLink();
                   } else {
-                    saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim());
+                    saveTeacherInfo(teacherName.trim(), teacherSchool.trim(), teacherClass.trim(), teacherDistrict.trim(), teacherStudentCount);
                   }
                 }}
                 disabled={generatingLink}
