@@ -3,6 +3,7 @@ import { Layout } from '../components/Layout'
 import { useVenue, useAuth } from '../contexts/AuthContext'
 import { supabase } from '../lib/supabase'
 import { Users, UserPlus, Shield, Eye, Pencil, Trash2, RotateCcw, ChevronDown } from 'lucide-react'
+import { apiUrl } from '@tripslip/utils'
 
 type VenueRole = 'administrator' | 'editor' | 'viewer'
 
@@ -417,7 +418,7 @@ function InviteModal({
         .eq('venue_id', venueId)
 
       const { data: { session } } = await supabase.auth.getSession()
-      const response = await fetch('/api/venue/lookup-user', {
+      const response = await fetch(apiUrl('/api/venue/lookup-user'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

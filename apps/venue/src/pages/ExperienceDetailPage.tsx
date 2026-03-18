@@ -9,7 +9,7 @@ import { Label } from '@tripslip/ui/components/label';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
 import { ArrowLeft, Edit, Eye, Clock, Users, Link2, Copy, Check, ChevronDown, Share2 } from 'lucide-react';
-import { buildTeacherTripReviewUrl } from '@tripslip/utils';
+import { buildTeacherTripReviewUrl, apiUrl } from '@tripslip/utils';
 
 interface Experience {
   id: string;
@@ -82,7 +82,7 @@ export default function ExperienceDetailPage() {
       try {
         setResponsesLoading(true);
         const { data: session } = await supabase.auth.getSession();
-        const respResult = await fetch('/api/venue/get-experience-responses', {
+        const respResult = await fetch(apiUrl('/api/venue/get-experience-responses'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

@@ -209,6 +209,9 @@ export type {
 } from './accessibility-testing';
 
 
+// API URL helper
+export { getApiUrl, apiUrl } from './api';
+
 // Cross-portal URL routing
 export {
   getPortalBaseUrl,

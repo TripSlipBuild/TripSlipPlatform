@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router';
-import { buildParentTripUrl } from '@tripslip/utils';
+import { buildParentTripUrl, apiUrl } from '@tripslip/utils';
 
 interface TripInfo {
   id: string;
@@ -137,7 +137,7 @@ export default function TripConsentReviewPage() {
 
   const loadTrip = async () => {
     try {
-      const resp = await fetch('/api/trip/lookup', {
+      const resp = await fetch(apiUrl('/api/trip/lookup'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, role: 'teacher' }),
@@ -159,7 +159,7 @@ export default function TripConsentReviewPage() {
         const savedClone = getSavedCloneToken();
         if (savedClone) {
           setClonedToken(savedClone);
-          const cloneResp = await fetch('/api/trip/lookup', {
+          const cloneResp = await fetch(apiUrl('/api/trip/lookup'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ token: savedClone, role: 'teacher' }),
@@ -179,7 +179,7 @@ export default function TripConsentReviewPage() {
       const savedClone = getSavedCloneToken();
       if (savedClone) {
         setClonedToken(savedClone);
-        const cloneResp = await fetch('/api/trip/lookup', {
+        const cloneResp = await fetch(apiUrl('/api/trip/lookup'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: savedClone, role: 'teacher' }),
@@ -207,7 +207,7 @@ export default function TripConsentReviewPage() {
     setGeneratingLink(true);
     try {
       const sessionId = getTeacherSessionId();
-      const resp = await fetch('/api/trip/clone', {
+      const resp = await fetch(apiUrl('/api/trip/clone'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -230,7 +230,7 @@ export default function TripConsentReviewPage() {
           setSlips([]);
         }
         // Reload with the new clone token to get proper trip data
-        const cloneResp = await fetch('/api/trip/lookup', {
+        const cloneResp = await fetch(apiUrl('/api/trip/lookup'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ token: result.clone_token, role: 'teacher' }),
@@ -255,7 +255,7 @@ export default function TripConsentReviewPage() {
     if (!newFormTitle.trim() || !trip) return;
     setSaving(true);
     try {
-      const resp = await fetch('/api/trip/add-form', {
+      const resp = await fetch(apiUrl('/api/trip/add-form'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -288,7 +288,7 @@ export default function TripConsentReviewPage() {
       formData.append('token', clonedToken || token || '');
       formData.append('title', (uploadTitle.trim() || uploadFile.name));
 
-      const resp = await fetch('/api/trip/upload-form', {
+      const resp = await fetch(apiUrl('/api/trip/upload-form'), {
         method: 'POST',
         body: formData,
       });
@@ -310,7 +310,7 @@ export default function TripConsentReviewPage() {
 
   const handleRemoveTeacherForm = async (formId: string) => {
     try {
-      const resp = await fetch('/api/trip/remove-form', {
+      const resp = await fetch(apiUrl('/api/trip/remove-form'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: clonedToken || token, form_id: formId }),

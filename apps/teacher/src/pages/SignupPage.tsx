@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { Card, CardHeader, CardTitle, CardContent, Button } from '@tripslip/ui';
 import { createRBACAuthService, SchoolSelector } from '@tripslip/auth';
 import { supabase } from '../lib/supabase';
+import { apiUrl } from '@tripslip/utils';
 
 const authService = createRBACAuthService(supabase);
 
@@ -61,7 +62,7 @@ export default function SignupPage() {
     setLoading(true);
 
     try {
-      const orgRes = await fetch('/api/signup/find-or-create-school', {
+      const orgRes = await fetch(apiUrl('/api/signup/find-or-create-school'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: formData.schoolName.trim() }),
@@ -83,7 +84,7 @@ export default function SignupPage() {
         },
       });
 
-      const linkRes = await fetch('/api/signup/link-teacher', {
+      const linkRes = await fetch(apiUrl('/api/signup/link-teacher'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
