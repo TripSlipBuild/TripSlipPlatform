@@ -8254,3 +8254,6 @@ INSERT INTO permission_slips (id, trip_id, student_id, status) VALUES
 
 -- Add timezone column to trips table
 ALTER TABLE trips ADD COLUMN IF NOT EXISTS timezone TEXT NOT NULL DEFAULT 'America/New_York';
+
+-- Add shared_link_token to experiences for venue shared links
+ALTER TABLE experiences ADD COLUMN IF NOT EXISTS shared_link_token TEXT UNIQUE;

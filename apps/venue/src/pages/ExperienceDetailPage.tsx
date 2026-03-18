@@ -8,9 +8,8 @@ import { Switch } from '@tripslip/ui/components/switch';
 import { Label } from '@tripslip/ui/components/label';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
-import { ArrowLeft, Edit, Eye, Clock, Users, Link2, Copy, Check, Plus, ChevronDown } from 'lucide-react';
-import { SendTeacherLinkModal } from '../components/SendTeacherLinkModal';
-import { buildParentTripUrl, buildTeacherTripReviewUrl } from '@tripslip/utils';
+import { ArrowLeft, Edit, Eye, Clock, Users, Link2, Copy, Check, ChevronDown, Share2 } from 'lucide-react';
+import { buildTeacherTripReviewUrl } from '@tripslip/utils';
 
 interface Experience {
   id: string;
@@ -23,6 +22,7 @@ interface Experience {
   published: boolean;
   grade_levels: string[];
   subjects: string[];
+  shared_link_token: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -34,15 +34,14 @@ export default function ExperienceDetailPage() {
   const [experience, setExperience] = useState<Experience | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
-  const [showSendModal, setShowSendModal] = useState(false);
-  const [hasLinkedForms, setHasLinkedForms] = useState(false);
+  const [generatingSharedLink, setGeneratingSharedLink] = useState(false);
   const [generatedTrips, setGeneratedTrips] = useState<Array<{
     id: string;
     trip_date: string;
     direct_link_token: string;
     student_count: number;
     status: string;
-    teacher_email?: string;
+    special_requirements?: any;
   }>>([]);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
   const [tripResponses, setTripResponses] = useState<any[]>([]);
@@ -70,16 +69,10 @@ export default function ExperienceDetailPage() {
       
       if (expError) throw expError;
       setExperience(expData);
-      
-      const { data: linkedForms } = await supabase
-        .from('experience_forms')
-        .select('form_id')
-        .eq('experience_id', id);
-      setHasLinkedForms(!!(linkedForms && linkedForms.length > 0));
 
       const { data: tripsData } = await supabase
         .from('trips')
-        .select('id, trip_date, direct_link_token, student_count, status')
+        .select('id, trip_date, direct_link_token, student_count, status, special_requirements')
         .eq('experience_id', id)
         .order('created_at', { ascending: false });
       if (tripsData) {
@@ -140,6 +133,26 @@ export default function ExperienceDetailPage() {
     }
   };
   
+  const handleGenerateSharedLink = async () => {
+    if (!experience) return;
+    setGeneratingSharedLink(true);
+    try {
+      const token = `exp-${crypto.randomUUID().substring(0, 12)}`;
+      const { error } = await supabase
+        .from('experiences')
+        .update({ shared_link_token: token })
+        .eq('id', experience.id);
+      if (error) throw error;
+      setExperience({ ...experience, shared_link_token: token });
+      toast.success('Shared link generated! Copy and send to all your teachers.');
+    } catch (err) {
+      console.error(err);
+      toast.error('Failed to generate shared link');
+    } finally {
+      setGeneratingSharedLink(false);
+    }
+  };
+
   const formatDuration = (minutes: number) => {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
@@ -242,13 +255,14 @@ export default function ExperienceDetailPage() {
             </div>
           </div>
           <div className="flex gap-2">
-            {hasLinkedForms && (
+            {!experience.shared_link_token && (
               <Button
-                onClick={() => setShowSendModal(true)}
+                onClick={handleGenerateSharedLink}
+                disabled={generatingSharedLink}
                 className="bg-[#F5C518] hover:bg-[#F5C518]/90 text-black border-2 border-black shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] hover:shadow-[2px_2px_0px_0px_rgba(10,10,10,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all"
               >
-                <Plus className="h-4 w-4 mr-2" />
-                Generate Consent Link
+                <Share2 className="h-4 w-4 mr-2" />
+                {generatingSharedLink ? 'Generating...' : 'Generate Shared Link'}
               </Button>
             )}
             <Button onClick={() => navigate(`/experiences/${id}/edit`)}>
@@ -282,102 +296,87 @@ export default function ExperienceDetailPage() {
           </CardContent>
         </Card>
 
-        {generatedTrips.length > 0 && (
-          <Card className="border-2 border-[#F5C518] shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] bg-[#F5C518]/5">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Link2 className="h-5 w-5" />
-                Consent Links
-              </CardTitle>
-              <CardDescription>
-                Copy these links and send them to teachers. Teachers can forward the parent link, or you can send the parent link directly.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-6">
-                {generatedTrips.map((trip) => {
-                  const teacherLink = buildTeacherTripReviewUrl(trip.direct_link_token);
-                  const parentLink = buildParentTripUrl(trip.direct_link_token);
-                  const tripDateFormatted = new Date(trip.trip_date + 'T00:00:00').toLocaleDateString('en-US', {
-                    weekday: 'short',
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                  });
-                  return (
-                    <div key={trip.id} className="border-2 border-black rounded-lg p-5 bg-white space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <span className="font-bold text-lg text-[#0A0A0A]">{tripDateFormatted}</span>
-                          <Badge variant={trip.status === 'confirmed' ? 'success' : 'secondary'}>
-                            {trip.status}
-                          </Badge>
-                        </div>
-                        <span className="text-sm text-gray-500">{trip.student_count} students</span>
-                      </div>
+        {experience.shared_link_token && (() => {
+          const sharedTeacherLink = buildTeacherTripReviewUrl(experience.shared_link_token);
+          return (
+            <Card className="border-2 border-[#F5C518] shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] bg-[#F5C518]/5">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-xl">
+                  <Share2 className="h-5 w-5" />
+                  Shared Teacher Link
+                </CardTitle>
+                <CardDescription>
+                  Send this ONE link to all teachers. Each teacher who uses it gets their own individual trip and parent link created automatically.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="border-2 border-black rounded-lg p-4 bg-white">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={sharedTeacherLink}
+                      className="flex-1 text-sm font-mono bg-gray-50 border-2 border-gray-300 rounded px-3 py-2 select-all cursor-text"
+                      onClick={(e) => (e.target as HTMLInputElement).select()}
+                    />
+                    <button
+                      onClick={() => handleCopyLink(sharedTeacherLink, 'shared-link')}
+                      className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm border-2 border-black transition-all ${
+                        copiedLink === 'shared-link'
+                          ? 'bg-green-500 text-white'
+                          : 'bg-[#F5C518] text-black hover:bg-[#F5C518]/80 shadow-[2px_2px_0px_#0A0A0A] hover:shadow-[1px_1px_0px_#0A0A0A] hover:translate-x-[1px] hover:translate-y-[1px]'
+                      }`}
+                    >
+                      {copiedLink === 'shared-link' ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                      {copiedLink === 'shared-link' ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+                  <p className="text-xs text-gray-500 mt-2">
+                    Share this with any number of teachers. Each one gets their own class link when they sign up.
+                  </p>
+                </div>
 
-                      <div className="space-y-3">
-                        <div className="border-2 border-black rounded-lg p-4 bg-gray-50">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-bold text-[#0A0A0A]">Teacher Link</span>
+                {generatedTrips.length > 0 && (
+                  <div className="space-y-2">
+                    <h4 className="font-bold text-sm text-[#0A0A0A] flex items-center gap-2">
+                      <Users className="h-4 w-4" />
+                      Teachers Signed Up ({generatedTrips.length})
+                    </h4>
+                    <div className="space-y-2">
+                      {generatedTrips.map((trip) => {
+                        let teacherLabel = 'Anonymous Teacher';
+                        try {
+                          const sr = typeof trip.special_requirements === 'string'
+                            ? JSON.parse(trip.special_requirements)
+                            : trip.special_requirements;
+                          if (sr?.teacher_name) {
+                            teacherLabel = sr.teacher_name;
+                            if (sr.teacher_school) teacherLabel += ` — ${sr.teacher_school}`;
+                            if (sr.teacher_class) teacherLabel += ` (${sr.teacher_class})`;
+                          }
+                        } catch { /* ignore */ }
+                        const tripDateFormatted = new Date(trip.trip_date + 'T00:00:00').toLocaleDateString('en-US', {
+                          weekday: 'short', month: 'short', day: 'numeric',
+                        });
+                        return (
+                          <div key={trip.id} className="flex items-center justify-between border border-gray-200 rounded-lg px-4 py-3 bg-white">
+                            <div>
+                              <p className="font-semibold text-sm text-[#0A0A0A]">{teacherLabel}</p>
+                              <p className="text-xs text-gray-500">{tripDateFormatted} &middot; {trip.student_count} students</p>
+                            </div>
+                            <Badge variant={trip.status === 'confirmed' ? 'success' : 'secondary'}>
+                              {trip.status}
+                            </Badge>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              readOnly
-                              value={teacherLink}
-                              className="flex-1 text-sm font-mono bg-white border-2 border-gray-300 rounded px-3 py-2 select-all cursor-text"
-                              onClick={(e) => (e.target as HTMLInputElement).select()}
-                            />
-                            <button
-                              onClick={() => handleCopyLink(teacherLink, `teacher-${trip.id}`)}
-                              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm border-2 border-black transition-all ${
-                                copiedLink === `teacher-${trip.id}`
-                                  ? 'bg-green-500 text-white'
-                                  : 'bg-[#F5C518] text-black hover:bg-[#F5C518]/80 shadow-[2px_2px_0px_#0A0A0A] hover:shadow-[1px_1px_0px_#0A0A0A] hover:translate-x-[1px] hover:translate-y-[1px]'
-                              }`}
-                            >
-                              {copiedLink === `teacher-${trip.id}` ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                              {copiedLink === `teacher-${trip.id}` ? 'Copied!' : 'Copy'}
-                            </button>
-                          </div>
-                          <p className="text-xs text-gray-500 mt-2">Send to the teacher. They review the form and forward a parent link.</p>
-                        </div>
-
-                        <div className="border-2 border-gray-300 rounded-lg p-4 bg-gray-50">
-                          <div className="flex items-center justify-between mb-2">
-                            <span className="text-sm font-bold text-[#0A0A0A]">Parent Link</span>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="text"
-                              readOnly
-                              value={parentLink}
-                              className="flex-1 text-sm font-mono bg-white border-2 border-gray-300 rounded px-3 py-2 select-all cursor-text"
-                              onClick={(e) => (e.target as HTMLInputElement).select()}
-                            />
-                            <button
-                              onClick={() => handleCopyLink(parentLink, `parent-${trip.id}`)}
-                              className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg font-bold text-sm border-2 border-black transition-all ${
-                                copiedLink === `parent-${trip.id}`
-                                  ? 'bg-green-500 text-white'
-                                  : 'bg-white text-black hover:bg-gray-100 shadow-[2px_2px_0px_#0A0A0A] hover:shadow-[1px_1px_0px_#0A0A0A] hover:translate-x-[1px] hover:translate-y-[1px]'
-                              }`}
-                            >
-                              {copiedLink === `parent-${trip.id}` ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                              {copiedLink === `parent-${trip.id}` ? 'Copied!' : 'Copy'}
-                            </button>
-                          </div>
-                          <p className="text-xs text-gray-500 mt-2">Send directly to parents if the teacher won't be using the portal.</p>
-                        </div>
-                      </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })()}
         
         {/* Parent Responses */}
         {generatedTrips.length > 0 && (
@@ -597,15 +596,6 @@ export default function ExperienceDetailPage() {
         </Card>
       </div>
 
-      {experience && (
-        <SendTeacherLinkModal
-          open={showSendModal}
-          onLinkGenerated={loadExperience}
-          onOpenChange={setShowSendModal}
-          experienceId={experience.id}
-          experienceTitle={experience.title}
-        />
-      )}
     </Layout>
   );
 }

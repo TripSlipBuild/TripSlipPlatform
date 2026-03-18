@@ -721,6 +721,7 @@ export type Database = {
           published: boolean
           recommended_age_max: number | null
           recommended_age_min: number | null
+          shared_link_token: string | null
           special_requirements: string | null
           subjects: string[] | null
           title: string
@@ -743,6 +744,7 @@ export type Database = {
           published?: boolean
           recommended_age_max?: number | null
           recommended_age_min?: number | null
+          shared_link_token?: string | null
           special_requirements?: string | null
           subjects?: string[] | null
           title: string

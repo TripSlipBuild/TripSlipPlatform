@@ -1221,6 +1221,57 @@ async function handleTripLookup(req, res) {
     const { token, role } = body;
     if (!token) return sendJSON(res, 400, { error: 'Token is required' });
 
+    // Check if this is a shared experience link (exp-...) token
+    if (token.startsWith('exp-')) {
+      const { data: expData, error: expErr } = await supabase
+        .from('experiences')
+        .select(`
+          id, title, description, duration_minutes,
+          venue:venues ( name, address )
+        `)
+        .eq('shared_link_token', token)
+        .single();
+
+      if (expErr || !expData) {
+        return sendJSON(res, 404, { error: 'Experience not found' });
+      }
+
+      // Load experience forms
+      const { data: expForms } = await supabase
+        .from('experience_forms')
+        .select('form_id, required, venue_form:venue_forms(id, name, category, file_url, description)')
+        .eq('experience_id', expData.id);
+
+      const forms = (expForms || []).map(ef => ({
+        id: ef.venue_form?.id || ef.form_id,
+        title: ef.venue_form?.name || 'Form',
+        form_type: ef.venue_form?.category || 'indemnification',
+        description: ef.venue_form?.description || '',
+        file_url: ef.venue_form?.file_url || '',
+        required: ef.required,
+        source: 'venue',
+      }));
+
+      // Return a virtual trip object for the shared link
+      return sendJSON(res, 200, {
+        trip: {
+          id: null,
+          trip_date: null,
+          trip_time: null,
+          status: 'pending',
+          is_free: true,
+          student_count: 30,
+          direct_link_token: token,
+          experience: expData,
+        },
+        forms,
+        slips: [],
+        teacher_info: null,
+        is_shared_link: true,
+        experience_id: expData.id,
+      });
+    }
+
     const { data: tripData, error: tripError } = await supabase
       .from('trips')
       .select(`
@@ -1530,32 +1581,72 @@ async function handleTripClone(req, res) {
   const supabase = getSupabase();
   try {
     const body = await parseBody(req);
-    const { source_token, teacher_session_id: rawSessionId, teacher_name, teacher_school, teacher_class } = body;
+    const { source_token, teacher_session_id: rawSessionId, teacher_name, teacher_school, teacher_class, trip_date: requestedTripDate } = body;
     if (!source_token) return sendJSON(res, 400, { error: 'source_token is required' });
     if (!rawSessionId) return sendJSON(res, 400, { error: 'teacher_session_id is required' });
     const teacher_session_id = String(rawSessionId).replace(/[^a-zA-Z0-9\-]/g, '').substring(0, 36);
 
-    const { data: sourceTrip, error: srcErr } = await supabase
-      .from('trips')
-      .select('id, experience_id, teacher_id, trip_date, trip_time, student_count, status, is_free, funding_model, transportation, configured_addons, special_requirements')
-      .eq('direct_link_token', source_token)
-      .single();
+    let sourceTrip = null;
 
-    if (srcErr || !sourceTrip) {
-      return sendJSON(res, 404, { error: 'Source trip not found' });
+    // Handle shared experience links (exp-... tokens)
+    if (source_token.startsWith('exp-')) {
+      const { data: expData } = await supabase
+        .from('experiences')
+        .select('id')
+        .eq('shared_link_token', source_token)
+        .single();
+
+      if (!expData) {
+        return sendJSON(res, 404, { error: 'Experience not found' });
+      }
+
+      // For shared links, create a trip directly from the experience
+      sourceTrip = {
+        id: null,
+        experience_id: expData.id,
+        teacher_id: null,
+        trip_date: requestedTripDate || new Date().toISOString().split('T')[0],
+        trip_time: '09:00:00',
+        student_count: 30,
+        status: 'pending',
+        is_free: true,
+        funding_model: null,
+        transportation: null,
+        configured_addons: null,
+        special_requirements: null,
+        _is_shared: true,
+      };
+    } else {
+      const { data: tripData, error: srcErr } = await supabase
+        .from('trips')
+        .select('id, experience_id, teacher_id, trip_date, trip_time, student_count, status, is_free, funding_model, transportation, configured_addons, special_requirements')
+        .eq('direct_link_token', source_token)
+        .single();
+
+      if (srcErr || !tripData) {
+        return sendJSON(res, 404, { error: 'Source trip not found' });
+      }
+      sourceTrip = tripData;
     }
 
     const tokenPrefix = `t-${teacher_session_id.substring(0, 8)}`;
     const cloneToken = `${tokenPrefix}-${Date.now().toString(36)}`;
 
     const searchPrefix = tokenPrefix.replace(/%/g, '').replace(/_/g, '');
-    const { data: existingClones } = await supabase
+    let existingQuery = supabase
       .from('trips')
       .select('id, direct_link_token')
       .like('direct_link_token', `${searchPrefix}-%`)
-      .eq('experience_id', sourceTrip.experience_id)
-      .eq('trip_date', sourceTrip.trip_date)
-      .eq('teacher_id', sourceTrip.teacher_id);
+      .eq('experience_id', sourceTrip.experience_id);
+
+    // For non-shared links, also match on trip_date and teacher_id
+    if (!sourceTrip._is_shared) {
+      existingQuery = existingQuery
+        .eq('trip_date', sourceTrip.trip_date)
+        .eq('teacher_id', sourceTrip.teacher_id);
+    }
+
+    const { data: existingClones } = await existingQuery;
 
     if (existingClones?.length > 0) {
       return sendJSON(res, 200, {
@@ -1604,23 +1695,47 @@ async function handleTripClone(req, res) {
       return sendJSON(res, 500, { error: 'Failed to create cloned trip' });
     }
 
-    const { data: sourceForms } = await supabase
-      .from('trip_forms')
-      .select('title, form_type, description, file_url, required, source')
-      .eq('trip_id', sourceTrip.id);
+    // Copy forms: from trip_forms if cloning a trip, or from experience_forms if shared link
+    if (sourceTrip._is_shared) {
+      const { data: expForms } = await supabase
+        .from('experience_forms')
+        .select('form_id, required, venue_form:venue_forms(id, name, category, file_url, description)')
+        .eq('experience_id', sourceTrip.experience_id);
 
-    if (sourceForms?.length > 0) {
-      const clonedForms = sourceForms.map(f => ({
-        trip_id: newTripId,
-        title: f.title,
-        form_type: f.form_type,
-        description: f.description,
-        file_url: f.file_url,
-        required: f.required,
-        source: f.source,
-      }));
-      const { error: formErr } = await supabase.from('trip_forms').insert(clonedForms);
-      if (formErr) console.error('Clone trip forms error:', formErr.message);
+      if (expForms?.length > 0) {
+        const clonedForms = expForms.filter(ef => ef.venue_form).map(ef => ({
+          trip_id: newTripId,
+          title: ef.venue_form.name,
+          form_type: ef.venue_form.category || 'indemnification',
+          description: ef.venue_form.description || '',
+          file_url: ef.venue_form.file_url || '',
+          required: ef.required,
+          source: 'venue',
+        }));
+        if (clonedForms.length > 0) {
+          const { error: formErr } = await supabase.from('trip_forms').insert(clonedForms);
+          if (formErr) console.error('Clone experience forms error:', formErr.message);
+        }
+      }
+    } else {
+      const { data: sourceForms } = await supabase
+        .from('trip_forms')
+        .select('title, form_type, description, file_url, required, source')
+        .eq('trip_id', sourceTrip.id);
+
+      if (sourceForms?.length > 0) {
+        const clonedForms = sourceForms.map(f => ({
+          trip_id: newTripId,
+          title: f.title,
+          form_type: f.form_type,
+          description: f.description,
+          file_url: f.file_url,
+          required: f.required,
+          source: f.source,
+        }));
+        const { error: formErr } = await supabase.from('trip_forms').insert(clonedForms);
+        if (formErr) console.error('Clone trip forms error:', formErr.message);
+      }
     }
 
     console.log(`Trip cloned: ${source_token} → ${cloneToken} (teacher: ${teacher_name || 'anonymous'})`);
