@@ -68,12 +68,10 @@ export function TripDetailsStep() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  // Calculate minimum date (2 weeks from today)
+  // Calculate minimum date (today — same-day booking allowed)
   const getMinimumDate = () => {
     const today = new Date();
-    const twoWeeksFromNow = new Date(today);
-    twoWeeksFromNow.setDate(today.getDate() + 14);
-    return twoWeeksFromNow.toISOString().split('T')[0];
+    return today.toISOString().split('T')[0];
   };
 
   const minimumDate = getMinimumDate();
@@ -98,14 +96,6 @@ export function TripDetailsStep() {
 
         if (selectedDate < today) {
           newErrors.date = 'Trip date must be in the future';
-        } else {
-          // Check if date is at least 2 weeks in the future
-          const twoWeeksFromNow = new Date(today);
-          twoWeeksFromNow.setDate(today.getDate() + 14);
-
-          if (selectedDate < twoWeeksFromNow) {
-            newErrors.date = 'Trip date must be at least 2 weeks in the future';
-          }
         }
       }
 
@@ -198,13 +188,6 @@ export function TripDetailsStep() {
         
         if (selectedDate < today) {
           newErrors.date = 'Trip date must be in the future';
-        } else {
-          const twoWeeksFromNow = new Date(today);
-          twoWeeksFromNow.setDate(today.getDate() + 14);
-          
-          if (selectedDate < twoWeeksFromNow) {
-            newErrors.date = 'Trip date must be at least 2 weeks in the future';
-          }
         }
       }
     } else if (field === 'time') {
@@ -355,7 +338,7 @@ export function TripDetailsStep() {
           </div>
         ) : (
           <p id="date-help" className="text-sm text-gray-600">
-            Trip must be scheduled at least 2 weeks in advance
+            Select your trip date
           </p>
         )}
       </div>

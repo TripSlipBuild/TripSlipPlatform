@@ -29,7 +29,7 @@ export interface TripCreationFormProps {
  * 
  * Features:
  * - All required fields (date, venue, experience)
- * - Validates trip date is at least 2 weeks in future
+ * - Validates trip date is in the future
  * - Follows TripSlip design system (Yellow #F5C518, Black #0A0A0A, bounce animations)
  * - Can be used standalone or within a wizard
  * 
@@ -64,12 +64,10 @@ export function TripCreationForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  // Calculate minimum date (2 weeks from today)
+  // Calculate minimum date (today — same-day booking allowed)
   const getMinimumDate = () => {
     const today = new Date();
-    const twoWeeksFromNow = new Date(today);
-    twoWeeksFromNow.setDate(today.getDate() + 14);
-    return twoWeeksFromNow.toISOString().split('T')[0];
+    return today.toISOString().split('T')[0];
   };
 
   const minimumDate = getMinimumDate();
@@ -93,17 +91,9 @@ export function TripCreationForm({
         const selectedDate = new Date(value);
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-        
+
         if (selectedDate < today) {
           return 'Trip date must be in the future';
-        }
-        
-        // Check if date is at least 2 weeks in the future
-        const twoWeeksFromNow = new Date(today);
-        twoWeeksFromNow.setDate(today.getDate() + 14);
-        
-        if (selectedDate < twoWeeksFromNow) {
-          return 'Trip date must be at least 2 weeks in the future';
         }
         return null;
 
@@ -260,7 +250,7 @@ export function TripCreationForm({
           </div>
         ) : (
           <p id="date-help" className="text-sm text-gray-600">
-            Trip must be scheduled at least 2 weeks in advance
+            Select your trip date
           </p>
         )}
       </div>

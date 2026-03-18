@@ -70,15 +70,7 @@ export default function ExperienceDetailPage() {
       if (expError) throw expError;
       setExperience(expData);
 
-      const { data: tripsData } = await supabase
-        .from('trips')
-        .select('id, trip_date, direct_link_token, student_count, status, special_requirements')
-        .eq('experience_id', id)
-        .order('created_at', { ascending: false });
-      if (tripsData) {
-        setGeneratedTrips(tripsData.filter((t: any) => t.direct_link_token));
-      }
-
+      // Load trips and responses through proxy (bypasses RLS)
       try {
         setResponsesLoading(true);
         const { data: session } = await supabase.auth.getSession();
@@ -91,7 +83,21 @@ export default function ExperienceDetailPage() {
           body: JSON.stringify({ experience_id: id }),
         });
         const respData = await respResult.json();
-        if (respData.trips) setTripResponses(respData.trips);
+        if (respData.trips) {
+          setTripResponses(respData.trips);
+          setGeneratedTrips(
+            respData.trips
+              .filter((t: any) => t.direct_link_token)
+              .map((t: any) => ({
+                id: t.id,
+                trip_date: t.trip_date,
+                direct_link_token: t.direct_link_token,
+                student_count: t.student_count || 30,
+                status: t.status,
+                special_requirements: t.special_requirements,
+              }))
+          );
+        }
       } catch (e) {
         console.error('Error loading responses:', e);
       } finally {
@@ -107,21 +113,26 @@ export default function ExperienceDetailPage() {
   
   const togglePublished = async () => {
     if (!experience) return;
-    
+
     try {
       setUpdating(true);
       const newPublishedState = !experience.published;
-      
-      const { error } = await supabase
-        .from('experiences')
-        .update({ published: newPublishedState })
-        .eq('id', experience.id);
-      
-      if (error) throw error;
-      
-      setExperience({ ...experience, published: newPublishedState });
+
+      const { data: session } = await supabase.auth.getSession();
+      const resp = await fetch(apiUrl('/api/venue/publish-experience'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.session?.access_token}`,
+        },
+        body: JSON.stringify({ experience_id: experience.id, published: newPublishedState }),
+      });
+      const result = await resp.json();
+      if (!resp.ok) throw new Error(result.error || 'Failed to update');
+
+      setExperience({ ...experience, published: result.published });
       toast.success(
-        newPublishedState
+        result.published
           ? 'Experience published successfully'
           : 'Experience unpublished successfully'
       );
@@ -137,13 +148,19 @@ export default function ExperienceDetailPage() {
     if (!experience) return;
     setGeneratingSharedLink(true);
     try {
-      const token = `exp-${crypto.randomUUID().substring(0, 12)}`;
-      const { error } = await supabase
-        .from('experiences')
-        .update({ shared_link_token: token })
-        .eq('id', experience.id);
-      if (error) throw error;
-      setExperience({ ...experience, shared_link_token: token });
+      const { data: session } = await supabase.auth.getSession();
+      const resp = await fetch(apiUrl('/api/venue/generate-shared-link'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.session?.access_token}`,
+        },
+        body: JSON.stringify({ experience_id: experience.id }),
+      });
+      const result = await resp.json();
+      if (!resp.ok) throw new Error(result.error || 'Failed to generate link');
+
+      setExperience({ ...experience, shared_link_token: result.shared_link_token });
       toast.success('Shared link generated! Copy and send to all your teachers.');
     } catch (err) {
       console.error(err);

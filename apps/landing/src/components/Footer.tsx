@@ -1,3 +1,5 @@
+import { getAppUrl } from '../utils/appUrls'
+
 export default function Footer() {
   return (
     <footer className="border-t-2 border-black bg-[#0A0A0A] text-white">
@@ -26,9 +28,9 @@ export default function Footer() {
           <div>
             <h4 className="font-semibold mb-4 text-primary">Get Started</h4>
             <ul className="space-y-3 text-sm text-gray-400">
-              <li><a href="/teacher/" className="hover:text-white transition-colors">For Teachers</a></li>
-              <li><a href="/venue/" className="hover:text-white transition-colors">For Venues</a></li>
-              <li><a href="/school/" className="hover:text-white transition-colors">For Schools</a></li>
+              <li><a href={getAppUrl('teacher')} className="hover:text-white transition-colors">For Teachers</a></li>
+              <li><a href={getAppUrl('venue')} className="hover:text-white transition-colors">For Venues</a></li>
+              <li><a href={getAppUrl('school')} className="hover:text-white transition-colors">For Schools</a></li>
             </ul>
           </div>
           <div>
