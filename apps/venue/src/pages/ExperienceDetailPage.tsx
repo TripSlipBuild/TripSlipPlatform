@@ -107,21 +107,26 @@ export default function ExperienceDetailPage() {
   
   const togglePublished = async () => {
     if (!experience) return;
-    
+
     try {
       setUpdating(true);
       const newPublishedState = !experience.published;
-      
-      const { error } = await supabase
-        .from('experiences')
-        .update({ published: newPublishedState })
-        .eq('id', experience.id);
-      
-      if (error) throw error;
-      
-      setExperience({ ...experience, published: newPublishedState });
+
+      const { data: session } = await supabase.auth.getSession();
+      const resp = await fetch(apiUrl('/api/venue/publish-experience'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.session?.access_token}`,
+        },
+        body: JSON.stringify({ experience_id: experience.id, published: newPublishedState }),
+      });
+      const result = await resp.json();
+      if (!resp.ok) throw new Error(result.error || 'Failed to update');
+
+      setExperience({ ...experience, published: result.published });
       toast.success(
-        newPublishedState
+        result.published
           ? 'Experience published successfully'
           : 'Experience unpublished successfully'
       );
@@ -137,13 +142,19 @@ export default function ExperienceDetailPage() {
     if (!experience) return;
     setGeneratingSharedLink(true);
     try {
-      const token = `exp-${crypto.randomUUID().substring(0, 12)}`;
-      const { error } = await supabase
-        .from('experiences')
-        .update({ shared_link_token: token })
-        .eq('id', experience.id);
-      if (error) throw error;
-      setExperience({ ...experience, shared_link_token: token });
+      const { data: session } = await supabase.auth.getSession();
+      const resp = await fetch(apiUrl('/api/venue/generate-shared-link'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.session?.access_token}`,
+        },
+        body: JSON.stringify({ experience_id: experience.id }),
+      });
+      const result = await resp.json();
+      if (!resp.ok) throw new Error(result.error || 'Failed to generate link');
+
+      setExperience({ ...experience, shared_link_token: result.shared_link_token });
       toast.success('Shared link generated! Copy and send to all your teachers.');
     } catch (err) {
       console.error(err);

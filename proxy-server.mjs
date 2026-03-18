@@ -1078,6 +1078,121 @@ async function handleVenueGetExperienceResponses(req, res) {
   }
 }
 
+async function handleVenuePublishExperience(req, res) {
+  try {
+    const body = await parseBody(req);
+    const { experience_id, published } = body;
+    if (!experience_id || typeof published !== 'boolean') {
+      return sendJSON(res, 400, { error: 'experience_id and published (boolean) are required' });
+    }
+
+    const token = (req.headers.authorization || '').replace('Bearer ', '');
+    const supabase = getSupabase();
+
+    const { data: { user: requester }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !requester) {
+      return sendJSON(res, 401, { error: 'Authentication required' });
+    }
+
+    const { data: venueUser } = await supabase
+      .from('venue_users')
+      .select('venue_id')
+      .eq('user_id', requester.id)
+      .is('deactivated_at', null)
+      .limit(1)
+      .single();
+
+    if (!venueUser) {
+      return sendJSON(res, 403, { error: 'Not a venue administrator' });
+    }
+
+    const { data: updated, error: updateErr } = await supabase
+      .from('experiences')
+      .update({ published })
+      .eq('id', experience_id)
+      .eq('venue_id', venueUser.venue_id)
+      .select('id, published')
+      .single();
+
+    if (updateErr || !updated) {
+      console.error('Publish experience error:', updateErr?.message);
+      return sendJSON(res, 404, { error: 'Experience not found or not owned by your venue' });
+    }
+
+    sendJSON(res, 200, { experience_id: updated.id, published: updated.published });
+  } catch (err) {
+    console.error('Publish experience error:', err.message);
+    sendJSON(res, 500, { error: err.message });
+  }
+}
+
+async function handleVenueGenerateSharedLink(req, res) {
+  try {
+    const body = await parseBody(req);
+    const { experience_id } = body;
+    if (!experience_id) {
+      return sendJSON(res, 400, { error: 'experience_id is required' });
+    }
+
+    const token = (req.headers.authorization || '').replace('Bearer ', '');
+    const supabase = getSupabase();
+
+    const { data: { user: requester }, error: authErr } = await supabase.auth.getUser(token);
+    if (authErr || !requester) {
+      return sendJSON(res, 401, { error: 'Authentication required' });
+    }
+
+    const { data: venueUser } = await supabase
+      .from('venue_users')
+      .select('venue_id')
+      .eq('user_id', requester.id)
+      .is('deactivated_at', null)
+      .limit(1)
+      .single();
+
+    if (!venueUser) {
+      return sendJSON(res, 403, { error: 'Not a venue administrator' });
+    }
+
+    // Check experience exists and belongs to venue
+    const { data: experience } = await supabase
+      .from('experiences')
+      .select('id, shared_link_token')
+      .eq('id', experience_id)
+      .eq('venue_id', venueUser.venue_id)
+      .single();
+
+    if (!experience) {
+      return sendJSON(res, 404, { error: 'Experience not found or not owned by your venue' });
+    }
+
+    // If already has a token, return it
+    if (experience.shared_link_token) {
+      return sendJSON(res, 200, { shared_link_token: experience.shared_link_token });
+    }
+
+    const nodeCrypto = await import('node:crypto');
+    const sharedToken = `exp-${nodeCrypto.randomUUID().substring(0, 12)}`;
+
+    const { data: updated, error: updateErr } = await supabase
+      .from('experiences')
+      .update({ shared_link_token: sharedToken })
+      .eq('id', experience_id)
+      .select('id, shared_link_token')
+      .single();
+
+    if (updateErr || !updated) {
+      console.error('Generate shared link error:', updateErr?.message);
+      return sendJSON(res, 500, { error: 'Failed to generate shared link' });
+    }
+
+    sendJSON(res, 200, { shared_link_token: updated.shared_link_token });
+  } catch (err) {
+    console.error('Generate shared link error:', err.message);
+    sendJSON(res, 500, { error: err.message });
+  }
+}
+
 async function handleVenueSendTeacherLink(req, res) {
   try {
     const body = await parseBody(req);
@@ -1797,6 +1912,8 @@ const apiHandlers = {
   'POST /api/venue/delete-experience-form': handleVenueDeleteExperienceForm,
   'POST /api/venue/get-experience-forms': handleVenueGetExperienceForms,
   'POST /api/venue/get-experience-responses': handleVenueGetExperienceResponses,
+  'POST /api/venue/publish-experience': handleVenuePublishExperience,
+  'POST /api/venue/generate-shared-link': handleVenueGenerateSharedLink,
   'POST /api/venue/send-teacher-link': handleVenueSendTeacherLink,
   'POST /api/trip/lookup': handleTripLookup,
   'POST /api/trip/submit-consent': handleTripSubmitConsent,
