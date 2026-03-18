@@ -514,7 +514,7 @@ async function handleVenueGetExperienceResponses(body: any, env: Env): Promise<R
   const { experience_id } = body;
   if (!experience_id) return json({ error: 'experience_id required' }, 400);
 
-  const { data: trips } = await supabase.from('trips').select('id, trip_date, direct_link_token, status').eq('experience_id', experience_id).order('trip_date', { ascending: false });
+  const { data: trips } = await supabase.from('trips').select('id, trip_date, direct_link_token, student_count, status, special_requirements').eq('experience_id', experience_id).order('created_at', { ascending: false });
   if (!trips || trips.length === 0) return json({ trips: [] });
 
   const tripIds = trips.map((t: any) => t.id);
@@ -522,6 +522,46 @@ async function handleVenueGetExperienceResponses(body: any, env: Env): Promise<R
 
   const tripsWithSlips = trips.map((t: any) => ({ ...t, slips: (slips || []).filter((s: any) => s.trip_id === t.id).map(mapSlipForResponse) }));
   return json({ trips: tripsWithSlips });
+}
+
+async function handleVenuePublishExperience(body: any, authToken: string, env: Env): Promise<Response> {
+  const { experience_id, published } = body;
+  if (!experience_id || typeof published !== 'boolean') return json({ error: 'experience_id and published (boolean) are required' }, 400);
+
+  const supabase = getSupabase(env);
+  const { data: { user: requester }, error: authErr } = await supabase.auth.getUser(authToken);
+  if (authErr || !requester) return json({ error: 'Authentication required' }, 401);
+
+  const { data: venueUser } = await supabase.from('venue_users').select('venue_id').eq('user_id', requester.id).is('deactivated_at', null).limit(1).single();
+  if (!venueUser) return json({ error: 'Not a venue administrator' }, 403);
+
+  const { data: updated, error: updateErr } = await supabase.from('experiences').update({ published }).eq('id', experience_id).eq('venue_id', venueUser.venue_id).select('id, published').single();
+  if (updateErr || !updated) return json({ error: 'Experience not found or not owned by your venue' }, 404);
+
+  return json({ experience_id: updated.id, published: updated.published });
+}
+
+async function handleVenueGenerateSharedLink(body: any, authToken: string, env: Env): Promise<Response> {
+  const { experience_id } = body;
+  if (!experience_id) return json({ error: 'experience_id is required' }, 400);
+
+  const supabase = getSupabase(env);
+  const { data: { user: requester }, error: authErr } = await supabase.auth.getUser(authToken);
+  if (authErr || !requester) return json({ error: 'Authentication required' }, 401);
+
+  const { data: venueUser } = await supabase.from('venue_users').select('venue_id').eq('user_id', requester.id).is('deactivated_at', null).limit(1).single();
+  if (!venueUser) return json({ error: 'Not a venue administrator' }, 403);
+
+  const { data: experience } = await supabase.from('experiences').select('id, shared_link_token').eq('id', experience_id).eq('venue_id', venueUser.venue_id).single();
+  if (!experience) return json({ error: 'Experience not found or not owned by your venue' }, 404);
+
+  if (experience.shared_link_token) return json({ shared_link_token: experience.shared_link_token });
+
+  const sharedToken = `exp-${crypto.randomUUID().substring(0, 12)}`;
+  const { data: updated, error: updateErr } = await supabase.from('experiences').update({ shared_link_token: sharedToken }).eq('id', experience_id).select('id, shared_link_token').single();
+  if (updateErr || !updated) return json({ error: 'Failed to generate shared link' }, 500);
+
+  return json({ shared_link_token: updated.shared_link_token });
 }
 
 async function handleVenueSendTeacherLink(body: any, authToken: string, env: Env): Promise<Response> {
@@ -670,6 +710,8 @@ export default {
         case '/api/venue/delete-experience-form': return await handleVenueDeleteExperienceForm(body, env);
         case '/api/venue/get-experience-forms': return await handleVenueGetExperienceForms(body, env);
         case '/api/venue/get-experience-responses': return await handleVenueGetExperienceResponses(body, env);
+        case '/api/venue/publish-experience': return await handleVenuePublishExperience(body, authToken, env);
+        case '/api/venue/generate-shared-link': return await handleVenueGenerateSharedLink(body, authToken, env);
         case '/api/venue/send-teacher-link': return await handleVenueSendTeacherLink(body, authToken, env);
 
         // Communication endpoints
