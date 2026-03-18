@@ -101,7 +101,13 @@ export function useVenueTrips(options: UseVenueTripsOptions = {}) {
       const { data, error: tripsError } = await query
       if (tripsError) throw tripsError
 
-      setTrips(data as VenueTrip[])
+      // Supabase may return joined relations as arrays; normalize to objects
+      const normalized = (data || []).map((row: any) => ({
+        ...row,
+        experience: Array.isArray(row.experience) ? row.experience[0] : row.experience,
+        teacher: Array.isArray(row.teacher) ? row.teacher[0] : row.teacher,
+      })).filter((row: any) => row.experience && row.teacher)
+      setTrips(normalized as VenueTrip[])
     } catch (err) {
       console.error('Error fetching trips:', err)
       setError(err instanceof Error ? err.message : 'Failed to fetch trips')
