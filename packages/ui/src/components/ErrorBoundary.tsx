@@ -46,6 +46,11 @@ export class ErrorBoundary extends Component<Props, State> {
             <p className="text-gray-600 mb-6">
               We're sorry for the inconvenience. Our team has been notified and is working on a fix.
             </p>
+            {this.state.error && (
+              <pre className="text-left text-xs text-red-600 bg-red-50 p-3 rounded mb-4 overflow-auto max-h-40">
+                {this.state.error.message}
+              </pre>
+            )}
             <button
               onClick={this.handleReset}
               className="px-6 py-3 bg-tripslip-yellow text-black rounded-lg hover:bg-yellow-400 transition-colors shadow-offset font-jakarta font-semibold"

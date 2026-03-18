@@ -85,10 +85,13 @@ CREATE POLICY "venue_forms_venue_all" ON venue_forms FOR ALL TO authenticated
 DROP POLICY IF EXISTS "venue_forms_service_all" ON venue_forms;
 CREATE POLICY "venue_forms_service_all" ON venue_forms FOR ALL TO service_role USING (true);
 
--- ═══ TRIP_DRAFTS: teachers can manage their own drafts ═══
-DROP POLICY IF EXISTS "trip_drafts_teacher_all" ON trip_drafts;
-CREATE POLICY "trip_drafts_teacher_all" ON trip_drafts FOR ALL TO authenticated
-  USING (teacher_id IN (SELECT id FROM public.teachers WHERE user_id = auth.uid()));
+-- ═══ TRIP_DRAFTS: teachers can manage their own drafts (if table exists) ═══
+DO $$ BEGIN
+  IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = 'trip_drafts') THEN
+    EXECUTE 'DROP POLICY IF EXISTS "trip_drafts_teacher_all" ON trip_drafts';
+    EXECUTE 'CREATE POLICY "trip_drafts_teacher_all" ON trip_drafts FOR ALL TO authenticated USING (teacher_id IN (SELECT id FROM public.teachers WHERE user_id = auth.uid()))';
+  END IF;
+END $$;
 
 -- ═══ SCHOOLS: authenticated users can insert (for signup flows) ═══
 DROP POLICY IF EXISTS "schools_insert_authenticated" ON schools;

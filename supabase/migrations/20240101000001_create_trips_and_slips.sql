@@ -12,7 +12,7 @@ CREATE TABLE trips (
   trip_date DATE NOT NULL,
   trip_time TIME,
   student_count INTEGER NOT NULL DEFAULT 0,
-  status TEXT NOT NULL DEFAULT 'pending',
+  status TEXT NOT NULL DEFAULT 'confirmed',
   direct_link_token TEXT UNIQUE,
   transportation JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
