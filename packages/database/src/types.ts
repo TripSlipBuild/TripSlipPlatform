@@ -1651,6 +1651,7 @@ export type Database = {
           status: string
           student_count: number
           teacher_id: string
+          timezone: string
           transportation: Json | null
           trip_date: string
           trip_time: string | null
@@ -1666,6 +1667,7 @@ export type Database = {
           status?: string
           student_count?: number
           teacher_id: string
+          timezone?: string
           transportation?: Json | null
           trip_date: string
           trip_time?: string | null
@@ -1681,6 +1683,7 @@ export type Database = {
           status?: string
           student_count?: number
           teacher_id?: string
+          timezone?: string
           transportation?: Json | null
           trip_date?: string
           trip_time?: string | null

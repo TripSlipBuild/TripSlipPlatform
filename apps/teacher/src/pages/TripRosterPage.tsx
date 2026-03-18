@@ -220,7 +220,7 @@ export default function TripRosterPage() {
     const tripName = trip?.experience?.title || 'the field trip';
     const venueName = trip?.experience?.venue?.name || '';
     const tripDate = trip?.trip_date 
-      ? new Date(trip.trip_date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+      ? new Date(trip.trip_date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
       : '';
     
     const message = `Hi! Please sign the permission slip for ${tripName}${venueName ? ` at ${venueName}` : ''}${tripDate ? ` on ${tripDate}` : ''}.\n\nSign here: ${link}\n\nThank you!`;

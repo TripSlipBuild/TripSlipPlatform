@@ -481,7 +481,7 @@ export default function TripManifestPage() {
 
   if (!trip) return null;
 
-  const tripDate = new Date(trip.trip_date).toLocaleDateString('en-US', {
+  const tripDate = new Date(trip.trip_date + 'T00:00:00').toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',

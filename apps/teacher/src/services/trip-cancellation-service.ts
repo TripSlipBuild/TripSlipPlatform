@@ -225,7 +225,7 @@ export class TripCancellationService {
                 parentName: parent.first_name || 'Parent',
                 studentName: `${student.first_name} ${student.last_name}`,
                 tripName: (trip.experiences as any)?.name || 'the field trip',
-                tripDate: new Date(trip.trip_date).toLocaleDateString(),
+                tripDate: new Date(trip.trip_date + 'T00:00:00').toLocaleDateString(),
                 refundMessage,
               },
               language: parent.preferred_language || 'en',

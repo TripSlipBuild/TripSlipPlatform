@@ -292,7 +292,7 @@ export function PaymentPage() {
             <div className="flex justify-between">
               <span className="text-gray-600">{t('payment.date')}</span>
               <span className="font-medium">
-                {new Date(slip.trips.trip_date).toLocaleDateString()}
+                {new Date(slip.trips.trip_date + 'T00:00:00').toLocaleDateString()}
               </span>
             </div>
           </div>

@@ -212,13 +212,8 @@ export function PermissionSlipPage() {
 
       const slipData = data as unknown as SlipData;
 
-      if (slipData.status === 'signed' || slipData.status === 'paid' || slipData.status === 'signed_pending_payment') {
-        if (slipData.status === 'signed_pending_payment') {
-          navigate(`/payment?slip=${slipData.id}&token=${slipData.magic_link_token}`);
-          return;
-        }
-        setError(t('permissionSlip.alreadySigned'));
-        setLoading(false);
+      if (slipData.status === 'signed_pending_payment') {
+        navigate(`/payment?slip=${slipData.id}&token=${slipData.magic_link_token}`);
         return;
       }
 
