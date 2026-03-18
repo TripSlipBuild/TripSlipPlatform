@@ -19,42 +19,12 @@ import {
   Label
 } from '@tripslip/ui'
 import type { VenueTrip } from '../hooks/useVenueTrips'
-import { CapacityDisplay } from './CapacityDisplay'
-import { useExperienceCapacity } from '../hooks/useExperienceCapacity'
-import { ConsentTracker } from './ConsentTracker'
 
 interface TripBookingListProps {
   trips: VenueTrip[]
   onConfirm: (tripId: string) => Promise<{ success: boolean; error?: string }>
   onDecline: (tripId: string, reason: string) => Promise<{ success: boolean; error?: string }>
   onAddNote: (tripId: string, note: string) => Promise<{ success: boolean; error?: string }>
-}
-
-function TripCapacityCell({ trip }: { trip: VenueTrip }) {
-  const { capacityInfo, loading } = useExperienceCapacity({
-    experienceId: trip.experience.id,
-    date: trip.trip_date,
-    startTime: trip.trip_time,
-    endTime: trip.trip_time, // Simplified - would need end time from booking
-    enabled: true,
-  });
-
-  if (loading) {
-    return <TableCell className="text-sm text-gray-500">Loading...</TableCell>;
-  }
-
-  if (!capacityInfo) {
-    return <TableCell className="text-sm text-gray-500">-</TableCell>;
-  }
-
-  return (
-    <TableCell>
-      <CapacityDisplay
-        totalCapacity={capacityInfo.totalCapacity}
-        bookedCount={capacityInfo.bookedCount}
-      />
-    </TableCell>
-  );
 }
 
 export function TripBookingList({ trips, onConfirm, onDecline, onAddNote }: TripBookingListProps) {
@@ -81,7 +51,7 @@ export function TripBookingList({ trips, onConfirm, onDecline, onAddNote }: Trip
   }
 
   const handleConfirm = async (trip: VenueTrip) => {
-    if (!confirm(`Confirm booking for ${trip.teacher.first_name} ${trip.teacher.last_name}?`)) {
+    if (!confirm(`Confirm booking for ${trip.teacher?.first_name || 'this'} ${trip.teacher?.last_name || 'trip'}?`)) {
       return
     }
 
@@ -155,8 +125,6 @@ export function TripBookingList({ trips, onConfirm, onDecline, onAddNote }: Trip
               <TableHead>School</TableHead>
               <TableHead>Teacher</TableHead>
               <TableHead>Students</TableHead>
-              <TableHead>Capacity</TableHead>
-              <TableHead>Consent</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Actions</TableHead>
             </TableRow>
@@ -170,17 +138,19 @@ export function TripBookingList({ trips, onConfirm, onDecline, onAddNote }: Trip
                     <div className="text-xs text-gray-500">{trip.trip_time}</div>
                   )}
                 </TableCell>
-                <TableCell>{trip.experience.title}</TableCell>
-                <TableCell>{trip.teacher.school?.name || 'Independent'}</TableCell>
+                <TableCell>{trip.experience?.title || 'Unknown'}</TableCell>
+                <TableCell>{trip.teacher?.school?.name || 'Independent'}</TableCell>
                 <TableCell>
-                  <div>{trip.teacher.first_name} {trip.teacher.last_name}</div>
-                  <div className="text-xs text-gray-500">{trip.teacher.email}</div>
+                  {trip.teacher ? (
+                    <>
+                      <div>{trip.teacher.first_name} {trip.teacher.last_name}</div>
+                      <div className="text-xs text-gray-500">{trip.teacher.email}</div>
+                    </>
+                  ) : (
+                    <span className="text-gray-400">Shared link</span>
+                  )}
                 </TableCell>
                 <TableCell>{trip.student_count}</TableCell>
-                <TripCapacityCell trip={trip} />
-                <TableCell>
-                  <ConsentTracker tripId={trip.id} studentCount={trip.student_count} />
-                </TableCell>
                 <TableCell>{getStatusBadge(trip.status)}</TableCell>
                 <TableCell>
                   <div className="flex gap-2">

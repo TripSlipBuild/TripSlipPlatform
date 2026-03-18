@@ -119,9 +119,9 @@ export function TripCalendarView({ trips, onDateClick }: TripCalendarViewProps) 
                     <div
                       key={trip.id}
                       className={`text-xs px-1 py-0.5 rounded truncate ${getStatusColor(trip.status)}`}
-                      title={`${trip.experience.title} - ${trip.teacher.first_name} ${trip.teacher.last_name}`}
+                      title={`${trip.experience?.title || 'Trip'} - ${trip.teacher?.first_name || ''} ${trip.teacher?.last_name || 'Shared link'}`}
                     >
-                      {trip.experience.title}
+                      {trip.experience?.title || 'Trip'}
                     </div>
                   ))}
                   {dayTrips.length > 3 && (
