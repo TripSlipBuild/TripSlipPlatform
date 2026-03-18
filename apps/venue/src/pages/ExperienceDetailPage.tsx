@@ -4,7 +4,6 @@ import { Layout } from '../components/Layout';
 import { Button } from '@tripslip/ui/components/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@tripslip/ui/components/card';
 import { Badge } from '@tripslip/ui/components/badge';
-import { Switch } from '@tripslip/ui/components/switch';
 import { Label } from '@tripslip/ui/components/label';
 import { supabase } from '../lib/supabase';
 import { toast } from 'sonner';
@@ -294,7 +293,7 @@ export default function ExperienceDetailPage() {
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <div>
-                <Label htmlFor="published" className="text-base font-semibold">
+                <Label className="text-base font-semibold">
                   {experience.published ? 'Published' : 'Unpublished'}
                 </Label>
                 <p className="text-sm text-gray-600 mt-1">
@@ -303,12 +302,18 @@ export default function ExperienceDetailPage() {
                     : 'This experience is hidden from teachers'}
                 </p>
               </div>
-              <Switch
-                id="published"
-                checked={experience.published}
-                onCheckedChange={togglePublished}
+              <Button
+                onClick={togglePublished}
                 disabled={updating}
-              />
+                variant={experience.published ? 'outline' : 'default'}
+                className={experience.published
+                  ? 'border-2 border-black'
+                  : 'bg-[#F5C518] hover:bg-[#F5C518]/90 text-black border-2 border-black shadow-[4px_4px_0px_0px_rgba(10,10,10,1)] hover:shadow-[2px_2px_0px_0px_rgba(10,10,10,1)] hover:translate-x-[2px] hover:translate-y-[2px] transition-all'
+                }
+              >
+                <Eye className="h-4 w-4 mr-2" />
+                {updating ? 'Updating...' : experience.published ? 'Unpublish' : 'Publish'}
+              </Button>
             </div>
           </CardContent>
         </Card>
