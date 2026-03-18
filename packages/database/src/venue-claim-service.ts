@@ -410,7 +410,7 @@ export class VenueClaimService {
    * Requirements: 5.8
    */
   private async notifyRequesterOfClaimStatus(
-    requesterId: string,
+    _requesterId: string,
     businessEmail: string,
     approved: boolean,
     venueName: string,

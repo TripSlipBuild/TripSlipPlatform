@@ -3,11 +3,7 @@
  * Provides functionality for exporting student data in compliance with FERPA
  */
 
-import type { Database } from '@tripslip/database';
 
-type Student = Database['public']['Tables']['students']['Row'];
-type PermissionSlip = Database['public']['Tables']['permission_slips']['Row'];
-type Trip = Database['public']['Tables']['trips']['Row'];
 
 export interface StudentDataExport {
   student: {

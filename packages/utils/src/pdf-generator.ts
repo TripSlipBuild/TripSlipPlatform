@@ -79,7 +79,6 @@ export function generateReceipt(
   
   // Set up for RTL if Arabic
   const pageWidth = doc.internal.pageSize.getWidth();
-  const leftMargin = isRTL ? pageWidth - 20 : 20;
   const labelX = isRTL ? pageWidth - 20 : 20;
   const valueX = isRTL ? pageWidth - 80 : 80;
   

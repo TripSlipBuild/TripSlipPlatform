@@ -222,7 +222,7 @@ export class PermissionSlipService {
    * @private
    */
   private async generatePermissionSlipsOneByOne(
-    tripId: string,
+    _tripId: string,
     slipsToCreate: Array<{
       trip_id: string;
       student_id: string;
